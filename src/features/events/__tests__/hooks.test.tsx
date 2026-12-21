@@ -13,6 +13,22 @@ jest.mock('../api', () => ({
   saveEvent: jest.fn(),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+const mockVisits = [
+  {
+    id: 'v',
+    couple_id: 'c1',
+    start_date: '2026-11-10',
+    end_date: '2026-11-15',
+    title: 'Nos vemos',
+    emoji: null,
+    place: null,
+    note: null,
+    created_at: '2026-10-01T00:00:00Z',
+  },
+];
+jest.mock('@/features/visits/hooks', () => ({
+  useVisits: () => ({ visits: mockVisits, isLoading: false }),
+}));
 jest.mock('@/features/couple', () => ({
   useCouple: () => ({
     couple: { id: 'c1', anniversary_date: '2023-02-14' },
@@ -69,15 +85,17 @@ describe('useEvents', () => {
 
 describe('useCountdowns', () => {
   it('combina automáticas, visita y pasados', async () => {
-    mockFetchEvents.mockResolvedValue([
-      event('v', { kind: 'visit', title: 'Nos vemos', date: '2026-11-10' }),
-      event('old', { title: 'Concierto', date: '2026-09-01' }),
-    ]);
+    mockFetchEvents.mockResolvedValue([event('old', { title: 'Concierto', date: '2026-09-01' })]);
     const { wrapper } = setup();
     const { result } = await renderHook(() => useCountdowns(), { wrapper });
-    await waitFor(() => expect(result.current.visit).not.toBeNull());
+    // Visitas y eventos llegan por separado: espera a los dos.
+    await waitFor(() => {
+      expect(result.current.visit).not.toBeNull();
+      expect(result.current.events).toHaveLength(1);
+    });
     expect(result.current.visit?.daysUntil).toBe(10);
-    expect(result.current.featured?.key).toBe('event:v');
+    expect(result.current.featured?.key).toBe('visit:v');
+    expect(result.current.phase?.phase).toBe('planned');
     expect(result.current.past.map((e) => e.id)).toEqual(['old']);
     const titles = result.current.countdowns.map((c) => c.title);
     expect(titles).toContain('Cumple de Cal');

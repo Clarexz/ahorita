@@ -85,7 +85,7 @@ export function useWidgetSync(stage: OnboardingStage): void {
       ? null
       : events.map((e) => [e.id, e.kind, e.title, e.emoji, e.date, e.recurring_yearly]),
     visitsPending,
-    visitsPending ? null : visits.map((v) => v.end_date),
+    visitsPending ? null : visits.map((v) => [v.id, v.start_date, v.end_date, v.title, v.emoji]),
     locationsPending,
     distance,
     fruits,
@@ -114,7 +114,13 @@ export function useWidgetSync(stage: OnboardingStage): void {
             partnerStory: story,
             events: eventsPending ? (previous?.events ?? []) : events,
             visits: visitsPending
-              ? (previous?.visitEnds ?? []).map((end_date) => ({ end_date }))
+              ? (previous?.visits ?? []).map((v) => ({
+                  id: v.id,
+                  start_date: v.start,
+                  end_date: v.end,
+                  title: v.title,
+                  emoji: v.emoji,
+                }))
               : visits,
             distance: locationsPending ? (previous?.distance ?? null) : distance,
             fruits,

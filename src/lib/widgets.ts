@@ -20,15 +20,18 @@ import { DEFAULT_FRUITS, resolveFruits, type FruitKey } from './fruits';
 import { moodLabel } from './mood';
 import { isStoryActive, storyAgo, type StoryBg, type StoryFont, type StoryKind } from './stories';
 import { DEFAULT_TIME_ZONE } from './timezone';
+import { visitPhase, type VisitLike } from './visits';
 import { waitProgress, type WaitProgress } from './waitProgress';
 
 export { nextBirthday } from './events';
 
-export const WIDGET_SNAPSHOT_VERSION = 5;
+export const WIDGET_SNAPSHOT_VERSION = 6;
 /** Versiones anteriores que aún se leen (se completan los campos nuevos al parsear). */
-const COMPATIBLE_VERSIONS: readonly number[] = [4, WIDGET_SNAPSHOT_VERSION];
-/** Cuántos `end_date` de visitas pasadas se guardan para "desde que se vieron". */
+const COMPATIBLE_VERSIONS: readonly number[] = [4, 5, WIDGET_SNAPSHOT_VERSION];
+/** Cuántas visitas ya terminadas se guardan (para "desde que se vieron" de la media luna). */
 export const MAX_VISIT_ENDS = 5;
+/** Cuántas visitas planeadas o en curso se guardan. */
+export const MAX_SNAPSHOT_UPCOMING = 5;
 
 /** Clases de widget: qué dato muestra cada uno (el orden es el del selector de Android). */
 export const WIDGET_KINDS = [
@@ -135,6 +138,15 @@ export type SnapshotDistance = {
 /** Evento guardado en el snapshot: `createdAt` sirve para el avance de La próxima vez. */
 export type SnapshotEvent = EventInput & { createdAt?: string | null };
 
+/** v6: una visita tal como se guarda en el snapshot (`end` null = hasta nuevo aviso). */
+export type SnapshotVisit = {
+  id: string;
+  start: IsoDate;
+  end: IsoDate | null;
+  title: string | null;
+  emoji: string | null;
+};
+
 /** Fase 12A: racha de preguntas (null = aún no se lee). */
 export type SnapshotStreak = { current: number; answeredToday: boolean };
 
@@ -163,8 +175,11 @@ export type WidgetSnapshot = {
   fruits: SnapshotFruits;
   /** Fase 12A: racha de preguntas (v4). */
   streak: SnapshotStreak | null;
-  /** v5: `end_date` de las últimas visitas ya pasadas (tabla `visits`), de la más nueva a la más vieja. */
-  visitEnds: IsoDate[];
+  /**
+   * v6: visitas (tabla `visits`): las planeadas o en curso y las últimas ya terminadas. En v5 solo
+   * existía `visitEnds`; al leerlo se derivan visitas sin nombre.
+   */
+  visits: SnapshotVisit[];
   /** ISO del momento en que se armó el snapshot. */
   updatedAt: string;
 };
@@ -180,6 +195,18 @@ export type WidgetCountdown = {
   progress: number;
   /** Con qué se midió el avance (desde cuándo, cuántos días). */
   wait: WaitProgress;
+};
+
+/** Están juntos en una visita (en lugar de una cuenta regresiva). */
+export type WidgetTogether = {
+  title: string;
+  emoji: string | null;
+  /** Día de la visita (llegada = 1). */
+  day: number;
+  /** null = hasta nuevo aviso. */
+  totalDays: number | null;
+  /** Días que quedan después de hoy; null = hasta nuevo aviso. */
+  daysLeft: number | null;
 };
 
 export type WidgetDistance = {
@@ -212,11 +239,22 @@ export type WidgetModel = {
   fruits: SnapshotFruits;
   streak: SnapshotStreak | null;
   nextEvent: WidgetCountdown | null;
+  /** Si están juntos en una visita hoy; el widget de cuenta regresiva muestra esto. */
+  together: WidgetTogether | null;
   distance: WidgetDistance | null;
   partnerId: string | null;
   /** Solo si sigue activa al dibujar. */
   partnerStory: WidgetStory | null;
   stale: boolean;
+};
+
+/** Fila de `visits` (o lo mínimo de ella) que acepta el snapshot. */
+export type VisitInput = {
+  id: string;
+  start_date: string;
+  end_date: string | null;
+  title?: string | null;
+  emoji?: string | null;
 };
 
 export type SnapshotInput = {
@@ -226,8 +264,8 @@ export type SnapshotInput = {
   partner: { name: string | null | undefined; birthday: string | null | undefined } | null;
   partnerMood: { emoji: string; note: string | null; created_at: string } | null;
   events?: readonly (EventInput & { created_at?: string | null })[];
-  /** Visitas de la tabla `visits` (basta `end_date`). */
-  visits?: readonly { end_date: string }[];
+  /** Visitas de la tabla `visits`. */
+  visits?: readonly VisitInput[];
   distance?: SnapshotDistance | null;
   fruits?: SnapshotFruits;
   streak?: SnapshotStreak | null;
@@ -278,18 +316,56 @@ function cleanStory(v: SnapshotInput['partnerStory']): SnapshotStory | null {
   };
 }
 
-/** Los últimos `end_date` de visitas que ya pasaron (<= hoy), de la más nueva a la más vieja. */
-export function pastVisitEnds(
-  visits: readonly { end_date: string }[] | undefined,
+/** Una fila de `visits` ya limpia para el snapshot (null si la fecha de inicio no es válida). */
+function cleanVisit(v: VisitInput): SnapshotVisit | null {
+  const start = cleanDate(v.start_date);
+  if (!start) return null;
+  const end = cleanDate(v.end_date);
+  return {
+    id: v.id,
+    start,
+    // Un fin anterior al inicio no tiene sentido: se trata como un solo día.
+    end: end && end < start ? start : end,
+    title: v.title?.trim() || null,
+    emoji: v.emoji?.trim() || null,
+  };
+}
+
+/**
+ * Las visitas que guarda el snapshot: hasta `MAX_SNAPSHOT_UPCOMING` planeadas o en curso (las más
+ * próximas) y las últimas `MAX_VISIT_ENDS` ya terminadas, de la más antigua a la más nueva.
+ */
+export function snapshotVisits(
+  visits: readonly VisitInput[] | undefined,
   today: IsoDate,
-): IsoDate[] {
-  return (visits ?? [])
-    .map((v) => cleanDate(v.end_date))
+): SnapshotVisit[] {
+  const clean = (visits ?? [])
+    .map(cleanVisit)
+    .filter((v): v is SnapshotVisit => v !== null)
+    .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  const ended = (v: SnapshotVisit) => v.end !== null && v.end < today;
+  return [
+    ...clean.filter(ended).slice(-MAX_VISIT_ENDS),
+    ...clean.filter((v) => !ended(v)).slice(0, MAX_SNAPSHOT_UPCOMING),
+  ];
+}
+
+/** `end` de las visitas ya terminadas (<= hoy), de la más nueva a la más vieja. */
+export function pastVisitEnds(visits: readonly SnapshotVisit[], today: IsoDate): IsoDate[] {
+  return visits
+    .map((v) => v.end)
     .filter((d): d is IsoDate => d !== null && d <= today)
     .sort()
-    .reverse()
-    .slice(0, MAX_VISIT_ENDS);
+    .reverse();
 }
+
+const toVisitLike = (v: SnapshotVisit): VisitLike => ({
+  id: v.id,
+  start_date: v.start,
+  end_date: v.end,
+  title: v.title,
+  emoji: v.emoji,
+});
 
 /** La story activa más nueva de `userId` (null si no hay). */
 export function latestActiveStory<
@@ -368,7 +444,7 @@ export function buildWidgetSnapshot(input: SnapshotInput): WidgetSnapshot {
     streak: cleanStreak(input.streak),
     partnerId: input.partnerId ?? null,
     partnerStory: cleanStory(input.partnerStory),
-    visitEnds: pastVisitEnds(
+    visits: snapshotVisits(
       input.visits,
       todayIn(input.timezone || DEFAULT_TIME_ZONE, input.now ?? new Date()),
     ),
@@ -392,7 +468,7 @@ export function emptyWidgetSnapshot(status: Exclude<WidgetStatus, 'ready'>, now 
     streak: null,
     partnerId: null,
     partnerStory: null,
-    visitEnds: [],
+    visits: [],
     updatedAt: now.toISOString(),
   };
   return s;
@@ -408,12 +484,18 @@ export function parseWidgetSnapshot(raw: string | null | undefined): WidgetSnaps
     if (typeof s.version !== 'number' || !COMPATIBLE_VERSIONS.includes(s.version)) return null;
     if (s.status !== 'ready' && s.status !== 'signed_out' && s.status !== 'no_couple') return null;
     if (typeof s.updatedAt !== 'string' || typeof s.timezone !== 'string') return null;
-    // Un snapshot de la versión anterior no trae los campos nuevos: se completan.
-    return {
-      ...s,
-      version: WIDGET_SNAPSHOT_VERSION,
-      visitEnds: Array.isArray(s.visitEnds) ? s.visitEnds : [],
-    } as WidgetSnapshot;
+    // Un snapshot de la versión anterior no trae los campos nuevos: se completan. El v5 solo
+    // traía `visitEnds`: de ahí salen visitas sin nombre (alcanzan para medir la espera).
+    const legacyEnds = (s as { visitEnds?: unknown }).visitEnds;
+    const visits: SnapshotVisit[] = Array.isArray(s.visits)
+      ? s.visits
+      : Array.isArray(legacyEnds)
+        ? legacyEnds
+            .filter((d): d is string => typeof d === 'string' && parseIsoDate(d) !== null)
+            .map((d) => ({ id: `end-${d}`, start: d, end: d, title: null, emoji: null }))
+        : [];
+    const { visitEnds: _legacy, ...rest } = s as Partial<WidgetSnapshot> & { visitEnds?: unknown };
+    return { ...rest, version: WIDGET_SNAPSHOT_VERSION, visits } as WidgetSnapshot;
   } catch {
     return null;
   }
@@ -449,6 +531,7 @@ export function nextCountdown(s: WidgetSnapshot, today: IsoDate): WidgetCountdow
     me: s.me,
     partner: s.partner,
     events: s.events ?? [],
+    visits: (s.visits ?? []).map(toVisitLike),
     today,
   });
   if (!c) return null;
@@ -457,8 +540,7 @@ export function nextCountdown(s: WidgetSnapshot, today: IsoDate): WidgetCountdow
   const wait = waitProgress({
     today,
     target: c.date,
-    visitEnds: s.visitEnds ?? [],
-    eventVisitDates: events.filter((e) => e.kind === 'visit').map((e) => e.date),
+    visitEnds: pastVisitEnds(s.visits ?? [], today),
     createdAt: own?.createdAt ?? null,
   });
   return {
@@ -469,6 +551,22 @@ export function nextCountdown(s: WidgetSnapshot, today: IsoDate): WidgetCountdow
     daysUntil: c.daysUntil,
     progress: wait.progress,
     wait,
+  };
+}
+
+/** Si están juntos en una visita hoy (null si no, o si la visita aún no empieza). */
+export function togetherNow(
+  visits: readonly SnapshotVisit[] | undefined,
+  today: IsoDate,
+): WidgetTogether | null {
+  const phase = visitPhase((visits ?? []).map(toVisitLike), today);
+  if (phase.phase !== 'together') return null;
+  return {
+    title: phase.visit.title?.trim() || 'Su visita',
+    emoji: phase.visit.emoji?.trim() || null,
+    day: phase.day,
+    totalDays: phase.totalDays,
+    daysLeft: phase.daysLeft,
   };
 }
 
@@ -524,6 +622,7 @@ export function widgetModel(s: WidgetSnapshot | null, now: Date = new Date()): W
     fruits: snap.fruits,
     streak: ready ? snap.streak : null,
     nextEvent: ready ? nextCountdown(snap, today) : null,
+    together: ready ? togetherNow(snap.visits, today) : null,
     distance: ready && snap.distance ? distanceModel(snap.distance, now) : null,
     partnerId: ready ? snap.partnerId : null,
     partnerStory:

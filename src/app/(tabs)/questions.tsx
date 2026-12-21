@@ -19,9 +19,11 @@ import { StreakChip } from '@/features/questions/components/StreakChip';
 import { FRUITS } from '@/lib/fruits';
 import { packProgress, packStatus } from '@/lib/packs';
 import {
-  REPAIR_TODAY_NOTE,
+  brokenNote,
   packCardNote,
   packCompactNote,
+  repairButtonLabel,
+  repairedTodayNote,
   repairPrompt,
   repairView,
   repairsLeftLine,
@@ -107,9 +109,9 @@ export default function QuestionsScreen() {
               {repair.kind === 'repair' ? (
                 <Card tone="me" accessibilityLabel="Recuperar ayer">
                   <View style={{ gap: spacing.md }}>
-                    <Text variant="body">{repairPrompt(repair.current)}</Text>
+                    <Text variant="body">{repairPrompt(repair, partnerName)}</Text>
                     <Button
-                      title="Recuperar ayer"
+                      title={repairButtonLabel(repair.who)}
                       onPress={() =>
                         router.push({ pathname: '/question', params: { day: repair.day } })
                       }
@@ -121,7 +123,11 @@ export default function QuestionsScreen() {
                 </Card>
               ) : repair.kind === 'repaired_today' ? (
                 <Text variant="note" tone="muted">
-                  {REPAIR_TODAY_NOTE}
+                  {repairedTodayNote(repair.current, repair.todayDone)}
+                </Text>
+              ) : repair.kind === 'broken' ? (
+                <Text variant="note" tone="muted">
+                  {brokenNote(repair, partnerName)}
                 </Text>
               ) : null}
 

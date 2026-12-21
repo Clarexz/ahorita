@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ToastProvider } from '@/components/Toast';
@@ -37,13 +38,6 @@ jest.mock('@/features/couple', () => ({
   useToday: () => ({ today: '2026-10-31', timeZone: 'America/Mexico_City' }),
 }));
 
-let mockEvents: { id: string; kind: string; date: string; title: string }[] = [];
-let mockNext: unknown = null;
-jest.mock('@/features/events', () => ({
-  useCountdowns: () => ({ visit: mockNext, events: mockEvents, today: '2026-10-31' }),
-  useEvents: () => ({ events: mockEvents }),
-}));
-
 let mockVisits: VisitRow[] = [];
 let mockState = { isLoading: false, isError: false };
 const mockSave = jest.fn();
@@ -60,11 +54,12 @@ jest.mock('../hooks', () => ({
   useDeleteVisit: () => ({ mutate: jest.fn(), isPending: false }),
 }));
 
-const visit = (id: string, start_date: string, end_date: string, extra = {}): VisitRow => ({
+const visit = (id: string, start_date: string, end_date: string | null, extra = {}): VisitRow => ({
   id,
   couple_id: 'c1',
   created_by: 'u1',
-  event_id: null,
+  title: null,
+  emoji: null,
   start_date,
   end_date,
   place: null,
@@ -83,9 +78,11 @@ const wrap = (ui: React.ReactElement) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // Confirma al instante la alerta nativa (el último botón es la acción).
+  jest
+    .spyOn(Alert, 'alert')
+    .mockImplementation((_t, _m, buttons) => buttons?.[buttons.length - 1]?.onPress?.());
   mockVisits = [];
-  mockEvents = [];
-  mockNext = null;
   mockState = { isLoading: false, isError: false };
 });
 
@@ -93,7 +90,7 @@ describe('Visitas', () => {
   it('vacío: invita a apuntar la primera', async () => {
     await wrap(<VisitsScreen />);
     expect(screen.getByText('Aquí irá su primera visita')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Apuntar la primera' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Planear visita' }));
     expect(mockPush).toHaveBeenCalledWith('/visits/edit');
   });
 
@@ -116,47 +113,104 @@ describe('Visitas', () => {
     expect(screen.getByText('10–18 oct 2026')).toBeTruthy();
     expect(screen.getByText('Guadalajara')).toBeTruthy();
     expect(screen.getByText('días, su visita más larga')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText(/^Visita 10–18 oct 2026/));
+    await fireEvent.press(screen.getByLabelText(/^10–18 oct 2026/));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/visits/edit', params: { id: 'b' } });
   });
 
   it('visita en curso: están juntos', async () => {
     mockVisits = [visit('a', '2026-10-29', '2026-11-03')];
     await wrap(<VisitsScreen />);
-    expect(screen.getByText('Juntos')).toBeTruthy();
+    expect(screen.getAllByText('Juntos').length).toBeGreaterThan(0);
   });
 
-  it('sugiere apuntar una cuenta regresiva que ya pasó', async () => {
-    mockVisits = [visit('a', '2026-09-01', '2026-09-03')];
-    mockEvents = [{ id: 'e1', kind: 'visit', date: '2026-10-12', title: 'Nos vemos' }];
+  it('secciones Ahora y Planeadas, y las planeadas no cuentan en las estadísticas', async () => {
+    mockVisits = [
+      visit('p', '2026-11-10', '2026-11-15', { title: 'Vacaciones y besitos', emoji: '💋' }),
+      visit('n', '2026-10-29', null, { title: 'Quedándome' }),
+    ];
     await wrap(<VisitsScreen />);
-    expect(screen.getByText('¿Ya se vieron el 12 de oct?')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Apuntarla' }));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/visits/edit', params: { eventId: 'e1' } });
+    expect(screen.getByText('Ahora')).toBeTruthy();
+    expect(screen.getByText('Planeadas')).toBeTruthy();
+    expect(screen.getByText('💋 Vacaciones y besitos')).toBeTruthy();
+    expect(screen.getByText(/en 10 días/)).toBeTruthy();
+    expect(screen.getByText(/Día 3 · hasta nuevo aviso/)).toBeTruthy();
+    // 29, 30 y 31 de oct: solo los días ya vividos
+    expect(screen.getByLabelText('3 días juntos')).toBeTruthy();
+  });
+
+  it('"Ya nos despedimos" cierra la abierta con hoy', async () => {
+    mockVisits = [visit('n', '2026-10-29', null, { title: 'Quedándome', place: 'Puebla' })];
+    await wrap(<VisitsScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ya nos despedimos' }));
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(mockSave.mock.calls[0][0]).toMatchObject({
+      id: 'n',
+      startDate: '2026-10-29',
+      endDate: '2026-10-31',
+      place: 'Puebla',
+    });
+  });
+
+  it('solo planeadas: no hay días sin verse ni estadísticas', async () => {
+    mockVisits = [visit('p', '2026-11-10', '2026-11-15')];
+    await wrap(<VisitsScreen />);
+    expect(screen.getByText('Planeadas')).toBeTruthy();
+    expect(screen.queryByText('días juntos')).toBeNull();
   });
 });
 
 describe('VisitEditor', () => {
-  it('guarda una visita de un solo día con hoy por defecto', async () => {
+  const type = (label: string, value: string) =>
+    fireEvent.changeText(screen.getAllByLabelText(label)[0], value);
+
+  it('apunta una visita de hoy con fin y sin nombre', async () => {
     await wrap(<VisitEditor />);
     await fireEvent.press(screen.getByRole('button', { name: 'Apuntar visita' }));
     expect(mockSave).toHaveBeenCalledTimes(1);
     expect(mockSave.mock.calls[0][0]).toMatchObject({
       startDate: '2026-10-31',
       endDate: '2026-10-31',
-      eventId: null,
+      title: null,
     });
   });
 
-  it('avisa si se enciman con otra visita y no guarda', async () => {
-    mockVisits = [visit('a', '2026-10-31', '2026-10-31')];
+  it('planear una futura cambia el título y el botón', async () => {
+    await wrap(<VisitEditor />);
+    await type('Día', '15');
+    await type('Mes', '12');
+    expect(screen.getAllByText('Planear visita').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Apuntar visita')).toBeNull();
+  });
+
+  it('hasta nuevo aviso guarda sin fecha de fin', async () => {
+    await wrap(<VisitEditor />);
+    await fireEvent(screen.getByLabelText('Hasta nuevo aviso'), 'valueChange', true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Apuntar visita' }));
+    expect(mockSave.mock.calls[0][0]).toMatchObject({ startDate: '2026-10-31', endDate: null });
+  });
+
+  it('avisa con cuál visita se enciman y no guarda', async () => {
+    mockVisits = [visit('a', '2026-10-31', '2026-10-31', { title: 'Puebla' })];
     await wrap(<VisitEditor />);
     await fireEvent.press(screen.getByRole('button', { name: 'Apuntar visita' }));
     expect(mockSave).not.toHaveBeenCalled();
-    expect(screen.getByText(/Se enciman con la visita del 31 oct 2026/)).toBeTruthy();
+    expect(screen.getByText(/Se enciman con Puebla \(31 oct 2026\)/)).toBeTruthy();
   });
 
-  it('editando una que no existe: hoja ya no está', async () => {
+  it('editando una abierta ofrece "Ya nos despedimos"', async () => {
+    mockVisits = [visit('a', '2026-10-29', null, { title: 'Puebla' })];
+    await wrap(<VisitEditor id="a" />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ya nos despedimos' }));
+    expect(mockSave.mock.calls[0][0]).toMatchObject({ id: 'a', endDate: '2026-10-31' });
+  });
+
+  it('una visita cerrada no ofrece despedirse', async () => {
+    mockVisits = [visit('a', '2026-10-01', '2026-10-05')];
+    await wrap(<VisitEditor id="a" />);
+    expect(screen.queryByRole('button', { name: 'Ya nos despedimos' })).toBeNull();
+  });
+
+  it('editando una que no existe: ya no está', async () => {
     await wrap(<VisitEditor id="zzz" />);
     expect(screen.getByText('Esa visita ya no está')).toBeTruthy();
   });

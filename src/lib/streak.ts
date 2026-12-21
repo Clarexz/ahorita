@@ -3,13 +3,14 @@
  * Todas las fechas son días calendario locales de la pareja, 'YYYY-MM-DD'.
  *
  * Reglas (estilo TikTok), recorriendo CADA día desde `startDay` hasta hoy:
- *  - Día neutral (día en que se hizo una recuperación): ni suma ni rompe.
  *  - completedOn <= día: la racha suma.
  *  - completedOn = día + 1, con racha > 0 y menos de 5 recuperaciones usadas en el mes de
- *    día + 1: recuperación. El día perdido cuenta, se gasta 1 y día + 1 queda neutral.
- *  - Cualquier otro caso en días anteriores a ayer: la racha vuelve a 0.
- *  - Ayer sin completar y recuperable: `repairDay` pendiente, la racha queda "en riesgo" y
- *    hoy no suma aunque contesten a tiempo.
+ *    día + 1: recuperación. El día perdido cuenta y se gasta 1. Día + 1 es de gracia (D160):
+ *    suma si también lo contestaron a tiempo y nunca rompe.
+ *  - Cualquier otro caso en días anteriores a ayer: la racha vuelve a 0 (y se anota en
+ *    `brokenDay`/`brokenFrom` qué día y cuánta racha se perdió).
+ *  - Ayer sin completar y recuperable: `repairDay` pendiente, la racha queda "en riesgo"; hoy
+ *    contestado cuenta como hecho pero no suma hasta recuperar ayer.
  */
 import { addDays } from './dates';
 
@@ -38,6 +39,10 @@ export type StreakResult = {
   repairDay: string | null;
   repairsUsed: number;
   repairsLeft: number;
+  /** Último día que quedó sin contestar y rompió una racha; null si nunca. */
+  brokenDay: string | null;
+  /** La racha que se perdió ese día. */
+  brokenFrom: number | null;
 };
 
 const monthOf = (iso: string): string => iso.slice(0, 7);
@@ -53,21 +58,26 @@ export function computeStreak(input: StreakInput): StreakResult {
   let run = 0;
   let best = 0;
   const repairs: string[] = []; // días (día + 1) en que se gastó una recuperación
-  let neutral: string | null = null;
+  let grace: string | null = null; // día siguiente a una recuperación: suma si se contestó, no rompe
   let repairDay: string | null = null;
   let todayDone = false;
   let todayIsRepair = false;
+  let brokenDay: string | null = null;
+  let brokenFrom: number | null = null;
   const usedIn = (month: string) => repairs.filter((r) => monthOf(r) === month).length;
 
   for (let d = start; d <= today; d = addDays(d, 1)) {
-    if (neutral === d) {
-      if (d === today) {
-        todayDone = true;
-        todayIsRepair = true;
+    const c = completedOn.get(d) ?? null;
+
+    if (grace === d) {
+      if (d === today) todayIsRepair = true;
+      if (c !== null && c <= d) {
+        run += 1;
+        if (d === today) todayDone = true;
+        if (run > best) best = run;
       }
       continue;
     }
-    const c = completedOn.get(d) ?? null;
 
     if (d < today) {
       const used = usedIn(monthOf(addDays(d, 1)));
@@ -76,7 +86,7 @@ export function computeStreak(input: StreakInput): StreakResult {
       } else if (c !== null && c === addDays(d, 1) && run > 0 && used < REPAIRS_PER_MONTH) {
         run += 1;
         repairs.push(addDays(d, 1));
-        neutral = addDays(d, 1);
+        grace = addDays(d, 1);
       } else if (
         d === addDays(today, -1) &&
         run > 0 &&
@@ -85,13 +95,20 @@ export function computeStreak(input: StreakInput): StreakResult {
       ) {
         repairDay = d; // ayer pendiente: todavía se puede recuperar hoy
       } else {
+        if (run > 0) {
+          brokenDay = d;
+          brokenFrom = run;
+        }
         run = 0;
       }
       if (run > best) best = run;
-    } else if (repairDay === null && c !== null && c <= d) {
-      run += 1;
+    } else if (c !== null && c <= d) {
+      // Hoy contestado: hecho, pero con ayer pendiente no suma hasta recuperarlo.
       todayDone = true;
-      if (run > best) best = run;
+      if (repairDay === null) {
+        run += 1;
+        if (run > best) best = run;
+      }
     }
   }
 
@@ -104,5 +121,7 @@ export function computeStreak(input: StreakInput): StreakResult {
     repairDay,
     repairsUsed,
     repairsLeft: Math.max(REPAIRS_PER_MONTH - repairsUsed, 0),
+    brokenDay,
+    brokenFrom,
   };
 }

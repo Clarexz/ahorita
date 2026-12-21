@@ -14,6 +14,13 @@ import {
   shouldShowInForeground,
 } from '@/lib/notifications';
 import { reminderCopy } from '@/lib/reminderCopy';
+import { STREAK_RISK_ID_PREFIX, streakRiskReminder } from '@/lib/streakReminder';
+import type { VisitLike } from '@/lib/visits';
+import {
+  VISIT_ID_PREFIX,
+  VISIT_REMINDER_CHANNEL,
+  visitReminderSchedule,
+} from '@/lib/visitReminders';
 
 export type PushStatus = 'granted' | 'denied' | 'undetermined' | 'unavailable';
 export type PushPermission = { status: PushStatus; canAskAgain: boolean };
@@ -107,14 +114,18 @@ export function onTokenChange(listener: (token: string) => void): () => void {
 // Recordatorio local
 // ---------------------------------------------------------------------------
 
-async function cancelReminderIds(): Promise<void> {
+async function cancelByPrefix(prefix: string): Promise<void> {
   const all = await Notifications.getAllScheduledNotificationsAsync();
   await Promise.all(
     all
-      .filter((n) => n.identifier.startsWith(REMINDER_ID_PREFIX))
+      .filter((n) => n.identifier.startsWith(prefix))
       .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
   );
 }
+
+const cancelReminderIds = () => cancelByPrefix(REMINDER_ID_PREFIX);
+const cancelVisitIds = () => cancelByPrefix(VISIT_ID_PREFIX);
+const cancelStreakRiskIds = () => cancelByPrefix(STREAK_RISK_ID_PREFIX);
 
 // Las operaciones se encadenan para que dos sincronizaciones seguidas no se pisen.
 let queue: Promise<unknown> = Promise.resolve();
@@ -134,6 +145,8 @@ export function cancelReminders(): Promise<void> {
 export function syncReminders(input: {
   time: string;
   answeredToday: boolean;
+  /** La pareja ya contestó la de hoy (solo cambia el texto del recordatorio de hoy, D158). */
+  partnerAnsweredToday?: boolean;
   partnerName: string | null | undefined;
   now?: Date;
 }): Promise<void> {
@@ -147,8 +160,14 @@ export function syncReminders(input: {
       time: input.time,
       answeredToday: input.answeredToday,
     });
+    const now = input.now ?? new Date();
     for (const date of dates) {
-      const copy = reminderCopy({ partner, seed: date.getDate() + date.getMonth() });
+      const isToday = date.toDateString() === now.toDateString();
+      const copy = reminderCopy({
+        partner,
+        seed: date.getDate() + date.getMonth(),
+        partnerAnswered: isToday && !!input.partnerAnsweredToday,
+      });
       await Notifications.scheduleNotificationAsync({
         identifier: reminderId(date),
         content: {
@@ -163,5 +182,75 @@ export function syncReminders(input: {
         },
       });
     }
+  }).catch(() => {});
+}
+
+// ---------------------------------------------------------------------------
+// Avisos de la visita (v0.17)
+// ---------------------------------------------------------------------------
+
+/** Cancela solo los avisos locales de visitas (`visit-*`). */
+export function cancelVisitReminders(): Promise<void> {
+  if (!isPushSupported) return Promise.resolve();
+  return enqueue(cancelVisitIds).catch(() => {});
+}
+
+/** Reprograma los avisos de las visitas de los próximos días (cancela los anteriores). */
+export function syncVisitReminders(input: {
+  visits: readonly VisitLike[];
+  now?: Date;
+}): Promise<void> {
+  if (!isPushSupported) return Promise.resolve();
+  return enqueue(async () => {
+    await ensureChannels();
+    await cancelVisitIds();
+    for (const r of visitReminderSchedule(input.visits, input.now ?? new Date())) {
+      await Notifications.scheduleNotificationAsync({
+        identifier: r.id,
+        content: {
+          title: r.title,
+          body: r.body,
+          data: { kind: 'visit_reminder', url: r.url },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: r.date,
+          channelId: VISIT_REMINDER_CHANNEL,
+        },
+      });
+    }
+  }).catch(() => {});
+}
+
+// ---------------------------------------------------------------------------
+// Racha en riesgo (v0.17, D160)
+// ---------------------------------------------------------------------------
+
+/** Cancela el aviso local de racha en riesgo (`streak-risk-*`). */
+export function cancelStreakRiskReminder(): Promise<void> {
+  if (!isPushSupported) return Promise.resolve();
+  return enqueue(cancelStreakRiskIds).catch(() => {});
+}
+
+/** Agenda (o quita) el aviso de la tarde cuando ayer quedó pendiente y me falta contestarla. */
+export function syncStreakRiskReminder(input: {
+  streak: Parameters<typeof streakRiskReminder>[0];
+  now?: Date;
+}): Promise<void> {
+  if (!isPushSupported) return Promise.resolve();
+  return enqueue(async () => {
+    await ensureChannels();
+    await cancelStreakRiskIds();
+    const r = streakRiskReminder(input.streak, input.now ?? new Date());
+    if (!r) return;
+    await Notifications.scheduleNotificationAsync({
+      identifier: r.id,
+      content: { title: r.title, body: r.body, data: { kind: 'reminder', url: r.url } },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: r.date,
+        channelId: REMINDER_CHANNEL,
+      },
+    });
   }).catch(() => {});
 }

@@ -221,6 +221,14 @@ export function buildNotification(event: NotifyEvent): BuiltNotification | null 
         daily: day !== null,
         recipientAnswered: d.recipient_answered === true,
         questionText: str(d.question_text),
+        streak:
+          typeof d.streak_current === 'number'
+            ? {
+                repair: d.repair === true,
+                saved: d.repair_saved === true,
+                current: d.streak_current,
+              }
+            : null,
       });
       break;
     case 'comment': {
@@ -357,8 +365,12 @@ export function buildNotification(event: NotifyEvent): BuiltNotification | null 
         ...base,
         seed: stableSeed(d.visit_id),
         startDate: str(d.start_date) ?? '',
-        endDate: str(d.end_date) ?? str(d.start_date) ?? '',
+        // `end_date` null = "hasta nuevo aviso"; sin `start_date` no hay fechas que decir.
+        endDate: str(d.start_date) ? str(d.end_date) : '',
         place: str(d.place),
+        title: str(d.title),
+        emoji: str(d.emoji),
+        planned: d.planned === true,
       });
       break;
     }

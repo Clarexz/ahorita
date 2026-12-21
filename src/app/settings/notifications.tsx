@@ -58,7 +58,7 @@ function kindRows(name: string | null): { key: KindKey; label: string; hint: str
     {
       key: 'memories',
       label: 'Memorias y visitas',
-      hint: `Cuando ${who} guarda una memoria o apunta una visita.`,
+      hint: `Cuando ${who} guarda una memoria o apunta una visita, y los avisos de su visita: la víspera, el primer y el último día, y para guardarla.`,
     },
     {
       key: 'games',

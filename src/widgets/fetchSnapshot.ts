@@ -50,9 +50,15 @@ async function read(): Promise<WidgetSnapshot> {
   const [moods, events, visits, locations, streak] = await Promise.all([
     fetchMoods(state.couple.id, 20),
     fetchEvents(state.couple.id),
-    // Las visitas son solo para el avance de la media luna: si falla la lectura, sin ellas.
-    fetchVisits(state.couple.id).catch(
-      () => previous?.visitEnds.map((end_date) => ({ end_date })) ?? [],
+    // Si falla la lectura de visitas se conservan las del snapshot anterior.
+    fetchVisits(state.couple.id).catch(() =>
+      (previous?.visits ?? []).map((v) => ({
+        id: v.id,
+        start_date: v.start,
+        end_date: v.end,
+        title: v.title,
+        emoji: v.emoji,
+      })),
     ),
     fetchLocations(state.couple.id),
     readStreak(previous?.streak ?? null),

@@ -51,13 +51,33 @@ function finish(title: string, body: string): Copy {
 
 // Las notificaciones llevan el nombre de quien escribe como título y una frase corta como cuerpo.
 
+const days = (n: number) => (n === 1 ? '1 día' : `${n} días`);
+
 export function answerCopy(
-  i: CopyBase & { daily: boolean; recipientAnswered: boolean; questionText: string | null },
+  i: CopyBase & {
+    daily: boolean;
+    recipientAnswered: boolean;
+    questionText: string | null;
+    /** La de ayer y la racha depende de ella (D160): `repair` falta quien recibe; `saved` ya se salvó. */
+    streak?: { repair: boolean; saved: boolean; current: number } | null;
+  },
 ): Copy {
   const a = short(i.actor);
   const q = quoted(i.questionText);
   const extra = i.daily ? '' : ' la pregunta extra';
   const tail = q ? ` ${q}` : '';
+  const s = i.streak;
+  if (s && s.current > 0) {
+    if (s.saved && i.recipientAnswered) {
+      return finish(a, `Contestó la de ayer: racha salvada. Siguen con ${days(s.current)}.`);
+    }
+    if (s.repair && !i.recipientAnswered) {
+      return finish(
+        a,
+        `Ya hizo su parte para salvar su racha de ${days(s.current)}. Contesta la de ayer antes de medianoche.`,
+      );
+    }
+  }
   if (i.recipientAnswered) {
     return pick(
       [
@@ -339,12 +359,15 @@ function parseYmd(s: string): { y: number; m: number; d: number } | null {
 }
 
 // Rango de fechas en español corto, sin Intl: "el 12 de octubre", "del 12 al 18 de octubre",
-// "del 28 de sep. al 2 de oct.", "del 28 de dic. de 2025 al 2 de ene. de 2026".
+// "del 28 de sep. al 2 de oct.", "del 28 de dic. de 2025 al 2 de ene. de 2026". Con `end` null
+// (visita "hasta nuevo aviso") es "desde el 12 de octubre".
 // Cadena vacía si alguna fecha no es válida (YYYY-MM-DD).
-export function formatDateRange(start: string, end: string): string {
+export function formatDateRange(start: string, end: string | null): string {
   const s = parseYmd(start);
+  if (!s) return '';
+  if (end === null) return `desde el ${s.d} de ${MONTHS_LONG[s.m - 1]}`;
   const e = parseYmd(end);
-  if (!s || !e) return '';
+  if (!e) return '';
   if (s.y === e.y && s.m === e.m) {
     if (s.d === e.d) return `el ${s.d} de ${MONTHS_LONG[s.m - 1]}`;
     return `del ${s.d} al ${e.d} de ${MONTHS_LONG[s.m - 1]}`;
@@ -355,15 +378,48 @@ export function formatDateRange(start: string, end: string): string {
   return `del ${s.d} de ${MONTHS_SHORT[s.m - 1]} de ${s.y} al ${e.d} de ${MONTHS_SHORT[e.m - 1]} de ${e.y}`;
 }
 
+// Desde la v0.17 (D159) una visita puede ser planeada (`planned`), tener nombre y no tener fin.
 export function visitCopy(
-  i: CopyBase & { startDate: string; endDate: string; place: string | null },
+  i: CopyBase & {
+    startDate: string;
+    endDate: string | null;
+    place: string | null;
+    title?: string | null;
+    emoji?: string | null;
+    planned?: boolean;
+  },
 ): Copy {
   const a = short(i.actor);
   const range = formatDateRange(i.startDate, i.endDate);
   const place = i.place ? truncate(i.place, 30) : '';
   const where = place ? ` en ${place}` : '';
   const when = range ? `${range}${where}` : place ? `en ${place}` : '';
+  const name = [i.emoji?.trim(), i.title?.trim() ? truncate(i.title, 50) : '']
+    .filter(Boolean)
+    .join(' ');
+  if (i.planned) {
+    const what = name ? `${name}${when ? `, ${when}` : ''}` : when;
+    return pick(
+      [
+        finish(a, what ? `Apuntó su próxima visita: ${what}.` : 'Apuntó su próxima visita.'),
+        finish(a, what ? `Ya hay plan: ${what}.` : 'Ya hay plan para verse. Pásate a verlo.'),
+        finish(a, what ? `Agregó una visita: ${what}.` : 'Agregó una visita nueva.'),
+      ],
+      i.seed,
+    );
+  }
   const sentence = (lead: string) => (when ? `${lead} ${when}.` : `${lead}.`);
+  if (name) {
+    const what = when ? `${name}, ${when}` : name;
+    return pick(
+      [
+        finish(a, `Apuntó su visita: ${what}.`),
+        finish(a, `Guardó su visita: ${what}.`),
+        finish(a, `Nueva visita: ${what}.`),
+      ],
+      i.seed,
+    );
+  }
   return pick(
     [
       finish(a, sentence('Apuntó que se vieron')),

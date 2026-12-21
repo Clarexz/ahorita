@@ -89,7 +89,7 @@ const BY_CODE: Record<string, string> = {
   // RPC de lenguajes del amor, visitas y estadísticas (Fase 11B)
   invalid_love_language: 'No pudimos guardar tus respuestas. Haz el test otra vez, por favor.',
   invalid_visit:
-    'No pudimos guardar la visita. Revisa las fechas: no puede empezar en el futuro ni durar más de un año.',
+    'No pudimos guardar la visita. Revisa las fechas: el "Hasta" no puede ser antes del "Desde" ni durar más de un año.',
   visit_overlap: 'Esas fechas se enciman con otra visita. Revisa el calendario.',
   visit_not_found: 'Esa visita ya no está. Quizá la borraron desde el otro celular.',
   // RPC de frutas (Fase 12A)

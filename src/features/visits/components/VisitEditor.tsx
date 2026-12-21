@@ -17,81 +17,79 @@ import {
 } from '@/components';
 import { useToast } from '@/components/Toast';
 import { useToday } from '@/features/couple';
-import { useEvents } from '@/features/events';
 import { isoDateToParts, partsToIsoDate, type DateParts } from '@/lib/dateParts';
 import { errorMessage } from '@/lib/errors';
 import {
-  MAX_VISIT_DAYS,
+  VISIT_EMOJI_MAX,
   VISIT_NOTE_MAX,
   VISIT_PLACE_MAX,
-  findOverlap,
-  validateVisit,
-  visitLength,
+  VISIT_TITLE_MAX,
+  visitDraftIssue,
   visitRangeLabel,
+  visitTitle,
+  type VisitDraftIssue,
 } from '@/lib/visits';
 import { useTheme } from '@/theme';
 
+import type { VisitRow } from '../api';
 import { useDeleteVisit, useSaveVisit, useVisits } from '../hooks';
+import { useGoodbye } from './useGoodbye';
 
 type Props = {
   /** Con id se edita; sin id se crea. */
   id?: string;
-  /** Prellena desde una cuenta regresiva de visita (llegada = despedida = su fecha) y la liga. */
-  eventId?: string;
 };
 
-type FieldErrors = { start?: string; end?: string };
+type Parsed = ReturnType<typeof partsToIsoDate>;
 
-/** Errores por campo, con el mismo criterio que `save_visit` y el aviso de traslape. */
-function fieldErrors(args: {
-  start: ReturnType<typeof partsToIsoDate>;
-  end: ReturnType<typeof partsToIsoDate>;
-  today: string;
-  visits: Parameters<typeof findOverlap>[0];
-  ignoreId?: string;
-}): FieldErrors {
-  const { start, end, today, visits, ignoreId } = args;
-  const out: FieldErrors = {};
-  if (!start.ok) out.start = start.error;
-  if (!end.ok) out.end = end.error;
-  if (!start.ok || !end.ok) return out;
-  if (start.value > today) {
-    out.start =
-      'La llegada no puede ser después de hoy. Si siguen juntos, pon hoy y la despedida que esperan.';
-  } else if (end.value < start.value) {
-    out.end = 'La despedida no puede ser antes de la llegada.';
-  } else if (visitLength({ start_date: start.value, end_date: end.value }) > MAX_VISIT_DAYS) {
-    out.end = 'Una visita dura máximo un año.';
-  } else {
-    const clash = findOverlap(visits, { start: start.value, end: end.value }, ignoreId);
-    if (clash) out.end = `Se enciman con la visita del ${visitRangeLabel(clash)}.`;
+/** Mensaje de un problema del borrador (qué pasó y qué hacer). */
+function issueMessage(issue: VisitDraftIssue<VisitRow>): string {
+  switch (issue.code) {
+    case 'invalid':
+      return issue.field === 'start'
+        ? 'Pon el día en que empieza la visita.'
+        : 'Pon el día en que se despiden o activa "Hasta nuevo aviso".';
+    case 'end_before_start':
+      return 'La despedida no puede ser antes de la llegada. Cambia una de las dos fechas.';
+    case 'too_long':
+      return 'Una visita dura máximo un año. Acorta la fecha de despedida o usa "Hasta nuevo aviso".';
+    case 'overlap':
+      return `Se enciman con ${visitTitle(issue.clash)} (${visitRangeLabel(issue.clash)}). Cambia las fechas o ajusta esa visita.`;
   }
-  if (!out.start && !out.end && validateVisit({ start: start.value, end: end.value, today })) {
-    out.end = 'Revisa las fechas de la visita.';
-  }
-  return out;
 }
 
-/** Pantalla `/visits/edit`: apuntar una visita, o editarla con `?id=`; `?eventId=` la prellena. */
-export function VisitEditor({ id, eventId }: Props) {
+/** Problema del borrador a partir de las casillas de fecha ya parseadas. */
+function draftIssue(args: {
+  start: Parsed;
+  end: Parsed | null;
+  visits: VisitRow[];
+  ignoreId?: string;
+}): VisitDraftIssue<VisitRow> | null {
+  const { start, end, visits, ignoreId } = args;
+  if (!start.ok) return { field: 'start', code: 'invalid' };
+  if (end && !end.ok) return { field: 'end', code: 'invalid' };
+  return visitDraftIssue(visits, { start: start.value, end: end ? end.value : null }, ignoreId);
+}
+
+/** Pantalla `/visits/edit`: planear o apuntar una visita, o editarla con `?id=`. */
+export function VisitEditor({ id }: Props) {
   const editing = !!id;
   const { spacing } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const { today } = useToday();
   const { visits, isLoading, isError, refetch } = useVisits();
-  const { events } = useEvents();
   const save = useSaveVisit();
   const remove = useDeleteVisit();
 
+  const [title, setTitle] = useState('');
+  const [emoji, setEmoji] = useState('');
   const [start, setStart] = useState<DateParts>(() => isoDateToParts(today));
   const [end, setEnd] = useState<DateParts>(() => isoDateToParts(today));
-  const [oneDay, setOneDay] = useState(!editing);
+  const [open, setOpen] = useState(false);
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
-  const [linkedEvent, setLinkedEvent] = useState<string | null>(null);
   const [loadedId, setLoadedId] = useState<string | null>(null);
-  const [prefilled, setPrefilled] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [sealed, setSealed] = useState(false);
 
@@ -102,40 +100,25 @@ export function VisitEditor({ id, eventId }: Props) {
   );
   if (editing && loaded && loadedId !== loaded.id) {
     setLoadedId(loaded.id);
+    setTitle(loaded.title ?? '');
+    setEmoji(loaded.emoji ?? '');
     setStart(isoDateToParts(loaded.start_date));
-    setEnd(isoDateToParts(loaded.end_date));
-    setOneDay(loaded.start_date === loaded.end_date);
+    setEnd(isoDateToParts(loaded.end_date ?? loaded.start_date));
+    setOpen(loaded.end_date === null);
     setPlace(loaded.place ?? '');
     setNote(loaded.note ?? '');
-    setLinkedEvent(loaded.event_id);
-  }
-
-  // Desde una cuenta regresiva: llegada = despedida = su fecha, y se liga.
-  const fromEvent = useMemo(
-    () => (!editing && eventId ? (events.find((e) => e.id === eventId) ?? null) : null),
-    [editing, eventId, events],
-  );
-  if (fromEvent && !prefilled) {
-    setPrefilled(true);
-    const date = isoDateToParts(fromEvent.date);
-    setStart(date);
-    setEnd(date);
-    setOneDay(true);
-    setLinkedEvent(fromEvent.id);
   }
 
   const startParsed = partsToIsoDate(start);
-  const endParsed = oneDay ? startParsed : partsToIsoDate(end);
-  const errors = showErrors
-    ? fieldErrors({
-        start: startParsed,
-        end: endParsed,
-        today,
-        visits,
-        ignoreId: id,
-      })
-    : {};
+  const endParsed = open ? null : partsToIsoDate(end);
+  const issue = draftIssue({ start: startParsed, end: endParsed, visits, ignoreId: id });
+  const startMessage = showErrors && issue?.field === 'start' ? issueMessage(issue) : undefined;
+  const endMessage = showErrors && issue?.field === 'end' ? issueMessage(issue) : undefined;
+  const planning = startParsed.ok && startParsed.value > today;
   const busy = save.isPending || remove.isPending || sealed;
+  const goodbye = useGoodbye(today, () => setSealed(true));
+  const canSayGoodbye =
+    editing && !!loaded && loaded.end_date === null && loaded.start_date <= today;
 
   const leave = () => {
     if (router.canGoBack()) router.back();
@@ -145,16 +128,16 @@ export function VisitEditor({ id, eventId }: Props) {
   const submit = () => {
     if (busy) return;
     setShowErrors(true);
-    const issues = fieldErrors({ start: startParsed, end: endParsed, today, visits, ignoreId: id });
-    if (issues.start || issues.end || !startParsed.ok || !endParsed.ok) return;
+    if (issue || !startParsed.ok || (endParsed && !endParsed.ok)) return;
     save.mutate(
       {
         id,
         startDate: startParsed.value,
-        endDate: endParsed.value,
+        endDate: endParsed && endParsed.ok ? endParsed.value : null,
+        title: title.trim() || null,
+        emoji: emoji.trim() || null,
         place: place.trim() || null,
         note: note.trim() || null,
-        eventId: linkedEvent,
       },
       {
         onSuccess: () => setSealed(true),
@@ -214,45 +197,63 @@ export function VisitEditor({ id, eventId }: Props) {
           <ScreenHeader
             back="Visitas"
             onBack={leave}
-            title={editing ? 'Editar la visita' : 'Apuntar una visita'}
+            title={editing ? 'Editar la visita' : planning ? 'Planear visita' : 'Apuntar visita'}
+          />
+
+          <Input
+            label="Nombre (opcional)"
+            value={title}
+            onChangeText={setTitle}
+            maxLength={VISIT_TITLE_MAX}
+            placeholder="Vacaciones y besitos"
+            editable={!busy}
+          />
+
+          <Input
+            label="Emoji (opcional)"
+            value={emoji}
+            onChangeText={setEmoji}
+            maxLength={VISIT_EMOJI_MAX}
+            placeholder="💋"
+            editable={!busy}
           />
 
           <DateField
-            label={oneDay ? '¿Qué día se vieron?' : 'Llegada'}
+            label="Desde"
             value={start}
             onChange={setStart}
-            error={errors.start}
+            error={startMessage}
             disabled={busy}
           />
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ flex: 1, gap: spacing.xxs }}>
-              <Text variant="bodyStrong">Fue un solo día</Text>
+              <Text variant="bodyStrong">Hasta nuevo aviso</Text>
               <Text variant="note" tone="muted">
-                Llegada y despedida el mismo día.
+                Para cuando van a estar juntos y todavía no hay fecha de regreso.
               </Text>
             </View>
             <Toggle
-              value={oneDay}
-              onValueChange={setOneDay}
-              accessibilityLabel="Fue un solo día"
+              value={open}
+              onValueChange={setOpen}
+              accessibilityLabel="Hasta nuevo aviso"
               disabled={busy}
             />
           </View>
 
-          {oneDay ? null : (
+          {open ? null : (
             <DateField
-              label="Despedida"
+              label="Hasta"
               value={end}
               onChange={setEnd}
-              error={errors.end}
+              error={endMessage}
               disabled={busy}
             />
           )}
-          {oneDay && errors.end ? <Notice tone="danger">{errors.end}</Notice> : null}
+          {open && endMessage ? <Notice tone="danger">{endMessage}</Notice> : null}
 
           <Input
-            label="¿Dónde fue? (opcional)"
+            label="Lugar (opcional)"
             value={place}
             onChangeText={setPlace}
             maxLength={VISIT_PLACE_MAX}
@@ -277,12 +278,24 @@ export function VisitEditor({ id, eventId }: Props) {
 
           <View style={{ gap: spacing.sm }}>
             <Button
-              title={editing ? 'Guardar los cambios' : 'Apuntar visita'}
+              title={
+                editing ? 'Guardar los cambios' : planning ? 'Planear visita' : 'Apuntar visita'
+              }
               onPress={submit}
               loading={save.isPending}
               disabled={busy}
               fullWidth
             />
+            {canSayGoodbye && loaded ? (
+              <Button
+                title="Ya nos despedimos"
+                variant="secondary"
+                onPress={() => goodbye.confirm(loaded)}
+                loading={goodbye.pending}
+                disabled={busy}
+                fullWidth
+              />
+            ) : null}
             {editing ? (
               <Button
                 title="Borrar esta visita"
@@ -295,7 +308,12 @@ export function VisitEditor({ id, eventId }: Props) {
           </View>
         </View>
       </Screen>
-      {sealed ? <ArrivalOverlay text="Apuntada." onDone={leave} /> : null}
+      {sealed ? (
+        <ArrivalOverlay
+          text={editing ? 'Guardada.' : planning ? 'Planeada.' : 'Apuntada.'}
+          onDone={leave}
+        />
+      ) : null}
     </View>
   );
 }

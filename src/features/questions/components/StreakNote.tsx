@@ -29,7 +29,7 @@ export function StreakNote() {
       )}
       {repair.kind === 'repair' ? (
         <Button
-          title="Recuperar ayer"
+          title="Salvar la racha"
           variant="ghost"
           size="sm"
           onPress={() => router.navigate('/questions')}

@@ -36,14 +36,13 @@ const input = (over: Partial<SnapshotInput> = {}): SnapshotInput => ({
     partner: { city: 'Monterrey', at: NOW.toISOString() },
     km: 1239.6,
   },
-  events: [
+  visits: [
     {
       id: 'v1',
-      kind: 'visit',
+      start_date: '2026-11-11',
+      end_date: '2026-11-15',
       title: 'Nos vemos',
       emoji: null,
-      date: '2026-11-11',
-      recurring_yearly: false,
     },
   ],
   now: NOW,
@@ -99,18 +98,33 @@ describe('widgetView', () => {
   });
 
   it('la próxima vez: "hoy", "mañana" y progreso', () => {
-    expect(
-      text('Countdown', model({ events: [{ ...input().events![0], date: '2026-10-30' }] })),
-    ).toBe('hoy');
-    expect(
-      text('Countdown', model({ events: [{ ...input().events![0], date: '2026-10-31' }] })),
-    ).toBe('mañana');
-    const view = widgetView(
-      'Countdown',
-      model({ events: [{ ...input().events![0], date: '2026-10-30' }] }),
-    );
-    expect(view.face).toEqual({ shape: 'next', progress: 1 });
+    const visit = (start_date: string) => [
+      { id: 'v1', start_date, end_date: '2026-12-30', title: 'Nos vemos', emoji: null },
+    ];
+    // Una visita que empieza hoy ya es "juntos", así que "hoy" lo da un cumple propio.
+    expect(text('Countdown', model({ visits: visit('2026-10-31') }))).toBe('mañana');
+    const view = widgetView('Countdown', model({ visits: visit('2026-10-31') }));
+    expect(view.route).toBe('/visits');
     expect(widgetView('Countdown', model()).face).toEqual({ shape: 'next', progress: 0.6 });
+  });
+
+  it('juntos en una visita: día N de M, último día y hasta nuevo aviso', () => {
+    const visit = (end_date: string | null) => ({
+      id: 'v1',
+      start_date: '2026-10-28',
+      end_date,
+      title: 'Vacaciones',
+      emoji: '💋',
+    });
+    const v = widgetView('Countdown', model({ visits: [visit('2026-11-08')] }));
+    expect(v.text).toBe('día 3 de 12');
+    expect(v.a11y).toContain('Juntos · día 3 de 12: 💋 Vacaciones');
+    expect(v.route).toBe('/visits');
+    expect(v.face).toEqual({ shape: 'next', progress: 0.25 });
+    expect(text('Countdown', model({ visits: [visit('2026-10-30')] }))).toBe('último día');
+    const open = widgetView('Countdown', model({ visits: [visit(null)] }));
+    expect(open.text).toBe('juntos');
+    expect(open.a11y).toContain('hasta nuevo aviso');
   });
 
   it('distancia: juntos dice "juntos" y junta los círculos', () => {

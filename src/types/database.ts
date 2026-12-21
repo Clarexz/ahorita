@@ -648,7 +648,6 @@ export type Database = {
           place_name: string | null;
           title: string;
           updated_at: string;
-          visit_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -663,7 +662,6 @@ export type Database = {
           place_name?: string | null;
           title: string;
           updated_at?: string;
-          visit_id?: string | null;
         };
         Update: {
           body?: string | null;
@@ -677,7 +675,6 @@ export type Database = {
           place_name?: string | null;
           title?: string;
           updated_at?: string;
-          visit_id?: string | null;
         };
         Relationships: [
           {
@@ -685,13 +682,6 @@ export type Database = {
             columns: ['couple_id'];
             isOneToOne: false;
             referencedRelation: 'couples';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'memories_visit_id_fkey';
-            columns: ['visit_id'];
-            isOneToOne: false;
-            referencedRelation: 'visits';
             referencedColumns: ['id'];
           },
         ];
@@ -1230,12 +1220,13 @@ export type Database = {
           couple_id: string;
           created_at: string;
           created_by: string;
-          end_date: string;
-          event_id: string | null;
+          emoji: string | null;
+          end_date: string | null;
           id: string;
           note: string | null;
           place: string | null;
           start_date: string;
+          title: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -1243,24 +1234,26 @@ export type Database = {
           couple_id: string;
           created_at?: string;
           created_by: string;
-          end_date: string;
-          event_id?: string | null;
+          emoji?: string | null;
+          end_date?: string | null;
           id?: string;
           note?: string | null;
           place?: string | null;
           start_date: string;
+          title?: string | null;
           updated_at?: string;
         };
         Update: {
           couple_id?: string;
           created_at?: string;
           created_by?: string;
-          end_date?: string;
-          event_id?: string | null;
+          emoji?: string | null;
+          end_date?: string | null;
           id?: string;
           note?: string | null;
           place?: string | null;
           start_date?: string;
+          title?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -1269,13 +1262,6 @@ export type Database = {
             columns: ['couple_id'];
             isOneToOne: false;
             referencedRelation: 'couples';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'visits_event_id_fkey';
-            columns: ['event_id'];
-            isOneToOne: true;
-            referencedRelation: 'events';
             referencedColumns: ['id'];
           },
         ];
@@ -1400,7 +1386,6 @@ export type Database = {
           place_name: string | null;
           title: string;
           updated_at: string;
-          visit_id: string | null;
         };
         SetofOptions: {
           from: '*';
@@ -1662,23 +1647,25 @@ export type Database = {
       };
       save_visit: {
         Args: {
-          p_end_date: string;
-          p_event_id?: string;
+          p_emoji?: string;
+          p_end_date?: string;
           p_id?: string;
           p_note?: string;
           p_place?: string;
           p_start_date: string;
+          p_title?: string;
         };
         Returns: {
           couple_id: string;
           created_at: string;
           created_by: string;
-          end_date: string;
-          event_id: string | null;
+          emoji: string | null;
+          end_date: string | null;
           id: string;
           note: string | null;
           place: string | null;
           start_date: string;
+          title: string | null;
           updated_at: string;
         };
         SetofOptions: {
@@ -1729,10 +1716,6 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
-      };
-      set_memory_visit: {
-        Args: { p_end_date?: string; p_is_visit: boolean; p_memory_id: string };
-        Returns: Json;
       };
       set_mood: {
         Args: { p_emoji: string; p_note?: string };
@@ -1844,7 +1827,6 @@ export type Database = {
           place_name: string | null;
           title: string;
           updated_at: string;
-          visit_id: string | null;
         };
         SetofOptions: {
           from: '*';

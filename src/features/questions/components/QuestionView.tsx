@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
-  KeyboardAvoidingView,
   KeyboardAwareScrollView,
+  useReanimatedKeyboardAnimation,
   type KeyboardAwareScrollViewRef,
 } from 'react-native-keyboard-controller';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   AnswerCard,
@@ -195,6 +197,7 @@ function AnswerForm({ question, initial, submitting, submitLabel, onSubmit, onCa
  */
 export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string }) {
   const { spacing } = useTheme();
+  const insets = useSafeAreaInsets();
   const toast = useToast();
   const { me, partner } = useCouple();
   const { timeZone } = useToday();
@@ -261,10 +264,22 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
 
   const matched = question.type === 'choice' && partnerOpen && sameChoice(card);
 
+  // Debajo de la vista ya están la barra de navegación (safe area) y el padding inferior de
+  // `Screen` (`spacing.xl`, `/question` no usa `floating`): eso no hace falta subirlo.
+  const keyboard = useReanimatedKeyboardAnimation();
+  const below = insets.bottom + spacing.xl;
+  const air = spacing.sm;
+  // Worklet: solo aritmética y Math en línea (llamar funciones de JS cierra el APK, D144).
+  const liftStyle = useAnimatedStyle(() => {
+    const kb = -keyboard.height.value;
+    return { paddingBottom: kb > 0 ? Math.max(0, kb - below + air) : 0 };
+  });
+
   return (
-    // `automaticOffset`: mide su lugar en la ventana. Sin él toma la `y` relativa a su padre (abajo
-    // de "Atrás") y se queda corto justo esa altura: el composer quedaba tras el teclado (D156).
-    <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
+    // Se sube con la altura del teclado menos lo que ya hay abajo, sin medir posiciones en la
+    // ventana: `KeyboardAvoidingView` (aun con `automaticOffset`, D156) dejaba el composer tras el
+    // teclado en el celular (D157).
+    <Animated.View style={[{ flex: 1 }, liftStyle]}>
       <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         ref={scrollRef}
@@ -414,6 +429,6 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
       {arrived ? (
         <ArrivalOverlay text="Ya están los dos." onDone={() => setArrived(false)} />
       ) : null}
-    </KeyboardAvoidingView>
+    </Animated.View>
   );
 }

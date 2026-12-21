@@ -44,7 +44,7 @@ const INFO: Record<WidgetKind, { title: string; text: string }> = {
   },
   Countdown: {
     title: 'La próxima vez',
-    text: 'Una media luna que se llena conforme se acerca lo próximo: su visita, su aniversario o sus cumples.',
+    text: 'Una media luna que se llena conforme se acerca lo próximo: su visita, su aniversario o sus cumples. Cuando están juntos, muestra el día de su visita.',
   },
   PartnerStory: {
     title: 'Story de tu pareja',

@@ -12,6 +12,7 @@ import {
 import { personName } from '@/lib/eventsView';
 import { randomUuid } from '@/lib/ids';
 import { supabase } from '@/lib/supabase';
+import { justEndedVisit, visitPhase } from '@/lib/visits';
 import { waitProgress, type WaitProgress } from '@/lib/waitProgress';
 import { useVisits } from '@/features/visits/hooks';
 
@@ -116,14 +117,15 @@ export function useEventsRealtime(coupleId: string | null) {
 const NO_COUNTDOWNS: Countdown[] = [];
 
 /**
- * Todo lo de cuentas regresivas junto: automáticas + propias (`countdowns`), la próxima visita,
- * la destacada (visita o la más próxima) y lo que ya pasó.
+ * Todo lo de cuentas regresivas junto: automáticas, propias y visitas planeadas (`countdowns`),
+ * la próxima visita, la destacada (visita o la más próxima), lo que ya pasó y en qué momento
+ * están (`phase`: juntos, esperando una visita o separados sin plan; D159).
  */
 export function useCountdowns() {
   const { couple, me, partner } = useCouple();
   const { today } = useToday();
   const { events, isLoading, isError, refetch, isRefetching } = useEvents();
-  const { visits } = useVisits();
+  const { visits, isLoading: visitsLoading } = useVisits();
   const anniversary = couple?.anniversary_date ?? null;
 
   const derived = useMemo(() => {
@@ -135,6 +137,8 @@ export function useCountdowns() {
         past: NO_EVENTS,
         visitWait: null,
         featuredWait: null,
+        phase: null,
+        justEnded: null,
       };
     }
     const input = {
@@ -144,24 +148,25 @@ export function useCountdowns() {
         ? { name: personName(partner, 'tu pareja'), birthday: partner.birthday }
         : null,
       events,
+      visits,
       today,
     };
     const visitEnds = visits.map((v) => v.end_date);
-    const eventVisitDates = events.filter((e) => e.kind === 'visit').map((e) => e.date);
-    // Una sola regla para la media luna (visits → events → alta → ventana de 30 días).
+    // Una sola regla para la media luna (última despedida → alta → ventana de 30 días).
     const waitOf = (c: Countdown | null): WaitProgress | null =>
       c
         ? waitProgress({
             today,
             target: c.date,
             visitEnds,
-            eventVisitDates,
-            createdAt: c.eventId
-              ? (events.find((e) => e.id === c.eventId)?.created_at ?? null)
-              : null,
+            createdAt: c.visitId
+              ? (visits.find((v) => v.id === c.visitId)?.created_at ?? null)
+              : c.eventId
+                ? (events.find((e) => e.id === c.eventId)?.created_at ?? null)
+                : null,
           })
         : null;
-    const visit = nextVisit(events, today);
+    const visit = nextVisit(visits, today);
     const featured = featuredCountdown(input);
     return {
       countdowns: buildCountdowns(input),
@@ -170,8 +175,19 @@ export function useCountdowns() {
       past: pastEvents(events, today),
       visitWait: waitOf(visit),
       featuredWait: waitOf(featured),
+      phase: visitPhase(visits, today),
+      justEnded: justEndedVisit(visits, today),
     };
   }, [couple, anniversary, me, partner, events, visits, today]);
 
-  return { ...derived, events, today, isLoading, isError, refetch, isRefetching };
+  return {
+    ...derived,
+    events,
+    visits,
+    today,
+    isLoading: isLoading || visitsLoading,
+    isError,
+    refetch,
+    isRefetching,
+  };
 }

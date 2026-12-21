@@ -48,7 +48,7 @@ export function CountdownHomeCard() {
             title="Apuntar la visita"
             variant="secondary"
             size="sm"
-            onPress={() => router.push({ pathname: '/events/edit', params: { kind: 'visit' } })}
+            onPress={() => router.push('/visits/edit')}
           />
         </View>
       </Card>

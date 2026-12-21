@@ -15,6 +15,7 @@ import {
   onThisDay,
   onThisDayLabel,
   photoCountLabel,
+  chapterRows,
   timelineRows,
   validateMemoryDraft,
 } from '../memories';
@@ -447,5 +448,65 @@ describe('exifDate', () => {
     expect(exifDate(undefined)).toBeNull();
     expect(exifDate({ DateTimeOriginal: 12345 })).toBeNull();
     expect(exifDate({ DateTimeOriginal: 'ayer' })).toBeNull();
+  });
+});
+
+describe('chapterRows', () => {
+  const m = (id: string, happened_on: string) => ({
+    id,
+    happened_on,
+    created_at: `${happened_on}T10:00:00Z`,
+  });
+  const v = (id: string, start_date: string, end_date: string | null) => ({
+    id,
+    start_date,
+    end_date,
+  });
+  const today = '2026-12-21';
+
+  it('agrupa por visita y deja sueltas las demás, de la más reciente a la más vieja', () => {
+    const rows = chapterRows(
+      [m('a', '2026-12-01'), m('b', '2026-08-12'), m('c', '2026-08-15'), m('d', '2026-05-02')],
+      [v('v1', '2026-08-10', '2026-08-20')],
+      today,
+      2026,
+    );
+    expect(rows.map((r) => r.kind)).toEqual([
+      'month',
+      'featured',
+      'chapter',
+      'chapterGrid',
+      'month',
+      'featured',
+    ]);
+    const chapter = rows[2];
+    expect(chapter.kind === 'chapter' && chapter.count).toBe(2);
+  });
+
+  it('las visitas abiertas cubren hasta hoy', () => {
+    const rows = chapterRows([m('a', '2026-12-10')], [v('v1', '2026-12-01', null)], today, 2026);
+    expect(rows.map((r) => r.kind)).toEqual(['chapter', 'chapterGrid']);
+  });
+
+  it('una visita ya empezada sin memorias sale vacía; las planeadas no salen', () => {
+    const rows = chapterRows(
+      [],
+      [v('past', '2026-01-02', '2026-01-04'), v('plan', '2027-01-02', '2027-01-04')],
+      today,
+      2026,
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: 'chapter', count: 0 });
+  });
+
+  it('las llaves no se repiten aunque haya dos tandas sueltas del mismo mes', () => {
+    const rows = chapterRows(
+      [m('a', '2026-08-25'), m('b', '2026-08-02')],
+      [v('v1', '2026-08-10', '2026-08-20')],
+      today,
+      2026,
+    );
+    const keys = rows.map((r) => r.key);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

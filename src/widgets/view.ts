@@ -144,6 +144,23 @@ export function widgetView(name: ShapeName, model: WidgetModel): WidgetView {
       };
     }
     case 'Countdown': {
+      const t = model.together;
+      if (t) {
+        const name = t.emoji ? `${t.emoji} ${t.title}` : t.title;
+        const last = t.daysLeft === 0;
+        const count = t.totalDays
+          ? `día ${formatNumber(t.day)} de ${formatNumber(t.totalDays)}`
+          : `día ${formatNumber(t.day)}, hasta nuevo aviso`;
+        return {
+          style,
+          // La media luna muestra qué tanto de la visita ya pasó (completa si no tiene fin).
+          face: { shape: 'next', progress: t.totalDays ? Math.min(1, t.day / t.totalDays) : 1 },
+          text: last ? 'último día' : t.totalDays ? count : 'juntos',
+          a11y: `${last ? 'Último día juntos' : `Juntos · ${count}`}: ${name}. Toca para ver su visita.`,
+          route: '/visits',
+          fruits,
+        };
+      }
       const ev = model.nextEvent;
       if (!ev) return empty('sin planes', 'No hay una fecha próxima. Toca para agregar una.');
       const n = ev.daysUntil;
@@ -157,6 +174,7 @@ export function widgetView(name: ShapeName, model: WidgetModel): WidgetView {
             : n === 1
               ? `Mañana es ${ev.title}.`
               : `Faltan ${formatNumber(n)} días para ${ev.title}.`,
+        ...(ev.kind === 'visit' ? { route: '/visits' } : {}),
         fruits,
       };
     }

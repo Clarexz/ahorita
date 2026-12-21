@@ -16,11 +16,14 @@ import {
   nextCountdown,
   parseWidgetSnapshot,
   pastVisitEnds,
+  snapshotVisits,
+  togetherNow,
   profileFruit,
   snapshotChanged,
   snapshotFruits,
   widgetModel,
   type SnapshotInput,
+  type SnapshotVisit,
   type WidgetSnapshot,
 } from '../widgets';
 
@@ -83,14 +86,14 @@ describe('buildWidgetSnapshot', () => {
     expect(s.fruits).toEqual({ me: 'sandia', partner: 'mango' });
   });
 
-  it('v5 guarda frutas y racha', () => {
+  it('v6 guarda frutas y racha', () => {
     const s = buildWidgetSnapshot(
       input({
         fruits: { me: 'uva', partner: 'limon' },
         streak: { current: 47.9, answeredToday: true },
       }),
     );
-    expect(WIDGET_SNAPSHOT_VERSION).toBe(5);
+    expect(WIDGET_SNAPSHOT_VERSION).toBe(6);
     expect(s.fruits).toEqual({ me: 'uva', partner: 'limon' });
     expect(s.streak).toEqual({ current: 47, answeredToday: true });
   });
@@ -257,12 +260,22 @@ describe('parseWidgetSnapshot', () => {
     const s = snap();
     expect(parseWidgetSnapshot(JSON.stringify(s))).toEqual(s);
   });
-  it('un snapshot v4 (sin visitEnds ni seen) no truena y se completa', () => {
-    const { visitEnds: _omit, ...rest } = snap();
+  it('un snapshot v4 (sin visits ni seen) no truena y se completa', () => {
+    const { visits: _omit, ...rest } = snap();
     const old = parseWidgetSnapshot(JSON.stringify({ ...rest, version: 4 }));
     expect(old?.version).toBe(WIDGET_SNAPSHOT_VERSION);
-    expect(old?.visitEnds).toEqual([]);
+    expect(old?.visits).toEqual([]);
     expect(nextCountdown(old as WidgetSnapshot, '2026-06-15')).not.toBeUndefined();
+  });
+  it('un snapshot v5 con visitEnds deriva visitas sin nombre', () => {
+    const { visits: _omit, ...rest } = snap();
+    const old = parseWidgetSnapshot(
+      JSON.stringify({ ...rest, version: 5, visitEnds: ['2026-06-05', 'raro'] }),
+    );
+    expect(old?.visits).toEqual([
+      { id: 'end-2026-06-05', start: '2026-06-05', end: '2026-06-05', title: null, emoji: null },
+    ]);
+    expect(old).not.toHaveProperty('visitEnds');
   });
   it('rechaza lo inválido', () => {
     expect(parseWidgetSnapshot(null)).toBeNull();
@@ -390,28 +403,39 @@ describe('nextCountdown', () => {
 describe('nextCountdown con eventos', () => {
   const visit = {
     id: 'v1',
-    kind: 'visit' as const,
-    title: 'Nos vemos en Monterrey',
-    emoji: '✈️',
-    date: '2026-09-01',
+    kind: 'custom' as const,
+    title: 'Concierto',
+    emoji: null,
+    date: '2026-06-20',
     recurring_yearly: false,
   };
-  it('la próxima visita gana aunque haya algo antes', () => {
-    const s = snap({ anniversary: '2024-06-16', events: [visit] });
+  const planned = (over: object = {}): SnapshotVisit => ({
+    id: 'p1',
+    start: '2026-09-01',
+    end: '2026-09-08',
+    title: 'Nos vemos en Monterrey',
+    emoji: '✈️',
+    ...over,
+  });
+  it('la próxima visita planeada gana aunque haya algo antes, con su nombre', () => {
+    const s = snap({ anniversary: '2024-06-16', events: [visit], visits: [planned()] });
     const c = nextCountdown(s, '2026-06-15');
     expect(c?.kind).toBe('visit');
+    expect(c?.title).toBe('Nos vemos en Monterrey');
     expect(c?.emoji).toBe('✈️');
     expect(c?.daysUntil).toBe(78);
+  });
+  it('una visita sin nombre usa el respaldo', () => {
+    const s = snap({ visits: [planned({ title: null, emoji: null })] });
+    expect(nextCountdown(s, '2026-06-15')?.title).toBe('Su próxima visita');
   });
   it('una visita pasada no cuenta; un evento propio entra por cercanía', () => {
     const s = snap({
       anniversary: null,
       me: null,
       partner: null,
-      events: [
-        { ...visit, date: '2026-06-01' },
-        { ...visit, id: 'c1', kind: 'custom', title: 'Concierto', date: '2026-06-20' },
-      ],
+      events: [visit],
+      visits: [planned({ start: '2026-06-01', end: '2026-06-05' })],
     });
     expect(nextCountdown(s, '2026-06-15')?.title).toBe('Concierto');
   });
@@ -532,39 +556,27 @@ describe('frutas y racha (v4)', () => {
 });
 
 describe('nextCountdown: avance de la media luna', () => {
-  const visit = (id: string, date: string) => ({
+  const v = (id: string, start: string, end: string | null): SnapshotVisit => ({
     id,
-    kind: 'visit' as const,
-    title: 'Nos vemos',
+    start,
+    end,
+    title: null,
     emoji: null,
-    date,
-    recurring_yearly: false,
   });
   const base = { anniversary: null, me: null, partner: null };
 
-  it('mide desde el último end_date de visits', () => {
+  it('mide desde el último end de las visitas ya terminadas', () => {
     const s = snap({
       ...base,
-      visitEnds: ['2026-06-05', '2026-05-01'],
-      events: [visit('next', '2026-06-25')],
+      visits: [
+        v('old', '2026-04-28', '2026-05-01'),
+        v('last', '2026-06-01', '2026-06-05'),
+        v('next', '2026-06-25', '2026-06-27'),
+      ],
     });
     const c = nextCountdown(s, '2026-06-15');
     expect(c?.progress).toBe(0.5);
     expect(c?.wait).toMatchObject({ source: 'visit', since: '2026-06-05', totalDays: 20 });
-  });
-  it('sin visits usa la última visita de events', () => {
-    const s = snap({
-      ...base,
-      events: [
-        visit('old', '2026-05-01'),
-        visit('last', '2026-06-05'),
-        visit('next', '2026-06-25'),
-      ],
-    });
-    const c = nextCountdown(s, '2026-06-15');
-    expect(c?.date).toBe('2026-06-25');
-    expect(c?.progress).toBe(0.5);
-    expect(c?.wait.source).toBe('visit');
   });
   it('un evento propio mide desde que se creó', () => {
     const s = snap({
@@ -587,30 +599,85 @@ describe('nextCountdown: avance de la media luna', () => {
   });
 });
 
-describe('pastVisitEnds', () => {
-  it('solo las que ya pasaron, de la más nueva a la más vieja, máximo 5', () => {
-    const v = (end_date: string) => ({ end_date });
-    const out = pastVisitEnds(
+describe('snapshotVisits y pastVisitEnds', () => {
+  const row = (id: string, start_date: string, end_date: string | null) => ({
+    id,
+    start_date,
+    end_date,
+  });
+  it('guarda las últimas 5 terminadas y las próximas, en orden', () => {
+    const out = snapshotVisits(
       [
-        v('2026-01-01'),
-        v('2026-06-20'),
-        v('2026-02-01'),
-        v('2026-03-01'),
-        v('2026-04-01'),
-        v('2026-05-01'),
-        v('2026-06-01'),
-        v('raro'),
+        row('a', '2026-01-01', '2026-01-02'),
+        row('b', '2026-02-01', '2026-02-02'),
+        row('c', '2026-03-01', '2026-03-02'),
+        row('d', '2026-04-01', '2026-04-02'),
+        row('e', '2026-05-01', '2026-05-02'),
+        row('f', '2026-05-20', '2026-05-22'),
+        row('now', '2026-06-14', null),
+        row('next', '2026-07-01', '2026-07-05'),
+        row('raro', 'raro', null),
       ],
       '2026-06-15',
     );
-    expect(out).toEqual(['2026-06-01', '2026-05-01', '2026-04-01', '2026-03-01', '2026-02-01']);
-    expect(pastVisitEnds(undefined, '2026-06-15')).toEqual([]);
+    expect(out.map((x) => x.id)).toEqual(['b', 'c', 'd', 'e', 'f', 'now', 'next']);
+    expect(out.find((x) => x.id === 'now')?.end).toBeNull();
+    expect(pastVisitEnds(out, '2026-06-15')).toEqual([
+      '2026-05-22',
+      '2026-05-02',
+      '2026-04-02',
+      '2026-03-02',
+      '2026-02-02',
+    ]);
+    expect(snapshotVisits(undefined, '2026-06-15')).toEqual([]);
+  });
+  it('limpia título y emoji, y acota a 5 planeadas', () => {
+    const many = Array.from({ length: 8 }, (_, i) => row(`p${i}`, `2026-07-0${i + 1}`, null));
+    expect(snapshotVisits(many, '2026-06-15')).toHaveLength(5);
+    const [one] = snapshotVisits(
+      [{ ...row('x', '2026-07-01', '2026-07-03'), title: ' Playa ', emoji: ' ' }],
+      '2026-06-15',
+    );
+    expect(one).toMatchObject({ title: 'Playa', emoji: null });
   });
   it('buildWidgetSnapshot las guarda', () => {
     const s = buildWidgetSnapshot(
-      input({ visits: [{ end_date: '2026-06-10' }, { end_date: '2026-06-30' }] }),
+      input({ visits: [row('a', '2026-06-08', '2026-06-10'), row('b', '2026-06-30', null)] }),
     );
-    expect(s.visitEnds).toEqual(['2026-06-10']);
+    expect(s.visits.map((x) => x.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('togetherNow', () => {
+  const visit = (end: string | null): SnapshotVisit => ({
+    id: 'v',
+    start: '2026-06-10',
+    end,
+    title: null,
+    emoji: null,
+  });
+  it('día N de M y qué quedan', () => {
+    expect(togetherNow([visit('2026-06-21')], '2026-06-12')).toEqual({
+      title: 'Su visita',
+      emoji: null,
+      day: 3,
+      totalDays: 12,
+      daysLeft: 9,
+    });
+  });
+  it('abierta: sin total; fuera de la visita: null', () => {
+    expect(togetherNow([visit(null)], '2026-06-12')).toMatchObject({
+      totalDays: null,
+      daysLeft: null,
+    });
+    expect(togetherNow([visit('2026-06-11')], '2026-06-12')).toBeNull();
+    expect(togetherNow([visit('2026-06-11')], '2026-06-09')).toBeNull();
+    expect(togetherNow(undefined, '2026-06-09')).toBeNull();
+  });
+  it('el modelo lo expone solo con pareja lista', () => {
+    const s = snap({ visits: [visit('2026-06-21')] });
+    expect(widgetModel(s, NOW).together?.day).toBe(6);
+    expect(widgetModel({ ...s, status: 'no_couple' }, NOW).together).toBeNull();
   });
 });
 

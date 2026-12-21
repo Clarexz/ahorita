@@ -1140,11 +1140,13 @@ declare
   s jsonb := public.get_streak();
 begin
   assert (s->>'current')::int = 2, 'S3: hoy contestado no suma con ayer pendiente';
-  assert (s->>'repair_day')::date = pg_temp.today() - 1 and (s->>'today_done')::boolean = false,
-    'S3: sigue pendiente y hoy no está hecho';
+  assert (s->>'repair_day')::date = pg_temp.today() - 1 and (s->>'today_done')::boolean,
+    'S3: sigue pendiente; hoy está hecho pero no suma (D160)';
+  assert (s->>'repair_mine_done')::boolean and not (s->>'repair_partner_done')::boolean,
+    'S3: Hugo ya hizo su parte, falta Ines';
 end $$;
 
--- S3b: Ines contesta ayer HOY: recuperación. Cuenta ayer, hoy queda neutral (no suma).
+-- S3b: Ines contesta ayer HOY: recuperación. Cuenta ayer y, como hoy ya contestaron, hoy también (D160).
 reset role;
 insert into public.answers (couple_id, question_id, user_id, day, text, created_at)
 values (pg_temp.cid(pg_temp.u('H')), pg_temp.qid('test-st-9'), pg_temp.u('I'), pg_temp.today() - 1, 'i', pg_temp.at(pg_temp.today()));
@@ -1153,9 +1155,9 @@ do $$
 declare
   s jsonb := public.get_streak();
 begin
-  assert (s->>'current')::int = 3 and (s->>'best')::int = 3, 'S3b: ayer recuperado cuenta (3)';
+  assert (s->>'current')::int = 4 and (s->>'best')::int = 4, 'S3b: ayer recuperado y hoy cuentan (4)';
   assert pg_temp.isnull(s->'repair_day') and s->'missing_days' = '[]'::jsonb, 'S3b: ya no hay pendiente';
-  assert (s->>'today_done')::boolean and (s->>'today_is_repair')::boolean, 'S3b: hoy es neutral';
+  assert (s->>'today_done')::boolean and (s->>'today_is_repair')::boolean, 'S3b: hoy es día de recuperación';
   assert (s->>'repairs_used')::int = 1 and (s->>'repairs_left')::int = 4, 'S3b: gastó 1 de 5';
 end $$;
 
@@ -1170,6 +1172,9 @@ declare
   s jsonb := public.get_streak();
 begin
   assert (s->>'current')::int = 0 and (s->>'best')::int = 2, 'S4: dos días perdidos rompen; récord 2';
+  assert (s->>'broken_day')::date = pg_temp.today() - 2 and (s->>'broken_from')::int = 2,
+    'S4: se rompió el -2 con racha de 2';
+  assert s->>'broken_missing' = 'both', 'S4: a los dos les faltó';
   assert pg_temp.isnull(s->'repair_day'), 'S4: nada por recuperar';
 end $$;
 
@@ -1240,6 +1245,19 @@ begin
   s := private.compute_streak(date '2026-10-30', date '2026-10-01', 2,
     '{"2026-10-24":"2026-10-24","2026-10-25":"2026-10-26","2026-10-27":"2026-10-28","2026-10-29":"2026-10-29","2026-10-30":"2026-10-30"}'::jsonb);
   assert (s->>'current')::int = 5 and (s->>'repairs_used')::int = 2 and (s->>'today_done')::boolean, 'cadena de recuperaciones';
+
+  -- D160: el día de la recuperación suma si se contestó y nunca rompe.
+  s := private.compute_streak(date '2026-10-30', date '2026-10-01', 2,
+    '{"2026-10-25":"2026-10-25","2026-10-26":"2026-10-27","2026-10-27":"2026-10-27","2026-10-28":"2026-10-28","2026-10-29":"2026-10-29"}'::jsonb);
+  assert (s->>'current')::int = 5 and (s->>'repairs_used')::int = 1, 'D160: el 27 recuperó el 26 y también suma';
+  s := private.compute_streak(date '2026-10-30', date '2026-10-01', 2,
+    '{"2026-10-25":"2026-10-25","2026-10-26":"2026-10-27","2026-10-28":"2026-10-28","2026-10-29":"2026-10-29"}'::jsonb);
+  assert (s->>'current')::int = 4 and pg_temp.isnull(s->'broken_day'), 'D160: el 27 sin contestar no rompe';
+  -- Se rompe: queda registrado qué día y cuánto se perdió.
+  s := private.compute_streak(date '2026-10-30', date '2026-10-01', 2,
+    '{"2026-10-20":"2026-10-20","2026-10-21":"2026-10-21","2026-10-22":"2026-10-22","2026-10-29":"2026-10-29"}'::jsonb);
+  assert (s->>'broken_day')::date = date '2026-10-23' and (s->>'broken_from')::int = 3 and (s->>'current')::int = 1,
+    'D160: se rompió el 23 con racha de 3; después solo cuenta el 29';
 
   -- Un solo miembro: nada pendiente.
   s := private.compute_streak(date '2026-10-30', date '2026-10-01', 1, '{"2026-10-28":"2026-10-28"}'::jsonb);

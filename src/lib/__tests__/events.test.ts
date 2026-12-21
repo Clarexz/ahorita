@@ -5,6 +5,8 @@ import {
   featuredCountdown,
   nextOccurrence,
   nextVisit,
+  NEXT_VISIT_FALLBACK,
+  visitCountdowns,
   pastEvents,
   type EventInput,
 } from '../events';
@@ -21,6 +23,18 @@ function ev(over: Partial<EventInput> & { id: string }): EventInput {
     ...over,
   };
 }
+const vis = (
+  id: string,
+  start: string,
+  title: string | null = null,
+  emoji: string | null = null,
+) => ({
+  id,
+  start_date: start,
+  end_date: start,
+  title,
+  emoji,
+});
 
 describe('nextOccurrence', () => {
   it('sin recurrencia: futura, hoy o pasada', () => {
@@ -154,18 +168,10 @@ describe('eventCountdowns', () => {
     expect(c).toMatchObject({ date: '2027-03-10', recurring: true });
   });
 
-  it('las visitas no recurren aunque recurring_yearly venga true', () => {
-    expect(
-      eventCountdowns(
-        [ev({ id: 'v', kind: 'visit', date: '2020-03-10', recurring_yearly: true })],
-        TODAY,
-      ),
-    ).toEqual([]);
-    const [c] = eventCountdowns(
-      [ev({ id: 'v', kind: 'visit', date: '2026-12-01', recurring_yearly: true })],
-      TODAY,
+  it('ignora eventos viejos de tipo visita (viven en visits, D159)', () => {
+    expect(eventCountdowns([ev({ id: 'v', kind: 'visit', date: '2026-12-01' })], TODAY)).toEqual(
+      [],
     );
-    expect(c).toMatchObject({ kind: 'visit', date: '2026-12-01', recurring: false });
   });
 
   it('salen ordenadas por fecha', () => {
@@ -203,7 +209,8 @@ describe('buildCountdowns', () => {
       anniversary: null,
       me: { name: 'Ana', birthday: '1995-11-05' },
       partner: null,
-      events: [ev({ id: 'c', date }), ev({ id: 'v', kind: 'visit', date })],
+      events: [ev({ id: 'c', date })],
+      visits: [vis('v', date)],
       today: TODAY,
     });
     expect(out.map((c) => c.kind)).toEqual(['visit', 'birthday', 'custom']);
@@ -213,7 +220,8 @@ describe('buildCountdowns', () => {
       anniversary: '2024-11-05',
       me: { name: 'Ana', birthday: '1995-11-05' },
       partner: null,
-      events: [ev({ id: 'c', date }), ev({ id: 'v', kind: 'visit', date })],
+      events: [ev({ id: 'c', date })],
+      visits: [vis('v', date)],
       today: TODAY,
     });
     const sameDay = all.filter((c) => c.date === date).map((c) => c.kind);
@@ -227,21 +235,32 @@ describe('buildCountdowns', () => {
   });
 });
 
-describe('nextVisit', () => {
-  it('la visita futura más cercana; hoy cuenta', () => {
-    const events = [
-      ev({ id: 'c', date: '2026-11-01' }),
-      ev({ id: 'v2', kind: 'visit', date: '2027-01-10' }),
-      ev({ id: 'v1', kind: 'visit', date: '2026-12-05' }),
-      ev({ id: 'old', kind: 'visit', date: '2026-01-01' }),
+describe('visitCountdowns / nextVisit', () => {
+  it('la visita planeada más cercana; la de hoy ya no es cuenta regresiva', () => {
+    const visits = [
+      vis('v2', '2027-01-10'),
+      vis('v1', '2026-12-05', 'Vacaciones y besitos', '💋'),
+      vis('old', '2026-01-01'),
+      vis('hoy', TODAY),
     ];
-    expect(nextVisit(events, TODAY)?.eventId).toBe('v1');
-    expect(nextVisit([ev({ id: 'hoy', kind: 'visit', date: TODAY })], TODAY)?.daysUntil).toBe(0);
+    expect(nextVisit(visits, TODAY)).toMatchObject({
+      key: 'visit:v1',
+      kind: 'visit',
+      visitId: 'v1',
+      eventId: null,
+      title: 'Vacaciones y besitos',
+      emoji: '💋',
+      date: '2026-12-05',
+    });
+    expect(visitCountdowns(visits, TODAY).map((c) => c.visitId)).toEqual(['v1', 'v2']);
+  });
+
+  it('sin nombre usa el respaldo', () => {
+    expect(nextVisit([vis('v', '2026-12-05')], TODAY)?.title).toBe(NEXT_VISIT_FALLBACK);
   });
 
   it('sin visitas futuras devuelve null', () => {
-    expect(nextVisit([ev({ id: 'c', date: '2026-11-01' })], TODAY)).toBeNull();
-    expect(nextVisit([ev({ id: 'old', kind: 'visit', date: '2026-01-01' })], TODAY)).toBeNull();
+    expect(nextVisit([vis('old', '2026-01-01')], TODAY)).toBeNull();
     expect(nextVisit([], TODAY)).toBeNull();
   });
 });
@@ -253,12 +272,10 @@ describe('featuredCountdown', () => {
     const out = featuredCountdown({
       ...base,
       me: { name: 'Ana', birthday: '1995-11-01' },
-      events: [
-        ev({ id: 'c', date: '2026-11-02' }),
-        ev({ id: 'v', kind: 'visit', date: '2027-03-01' }),
-      ],
+      events: [ev({ id: 'c', date: '2026-11-02' })],
+      visits: [vis('v', '2027-03-01')],
     });
-    expect(out?.eventId).toBe('v');
+    expect(out?.visitId).toBe('v');
     expect(out?.kind).toBe('visit');
   });
 
@@ -290,7 +307,7 @@ describe('pastEvents', () => {
       ev({ id: 'f', kind: 'visit', date: '2025-05-05', recurring_yearly: true }),
       ev({ id: 'g', date: '2024-02-02' }),
     ];
-    expect(pastEvents(events, TODAY).map((e) => e.id)).toEqual(['b', 'a', 'f', 'g']);
+    expect(pastEvents(events, TODAY).map((e) => e.id)).toEqual(['b', 'a', 'g']);
   });
 
   it('no muta la entrada y conserva el tipo', () => {

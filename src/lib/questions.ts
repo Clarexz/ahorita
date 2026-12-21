@@ -47,15 +47,27 @@ export type QuestionCard = {
 
 export type HistoryItem = QuestionCard & { last_activity: string };
 
+export type StreakMissing = 'me' | 'partner' | 'both';
+
 export type Streak = {
   current: number;
   best: number;
   today: string;
   today_done: boolean;
-  /** Hoy es el día de una recuperación: cuenta como hecho pero no suma. */
+  /** Hoy es el día siguiente a una recuperación (de gracia): suma si lo contestan, nunca rompe. */
   today_is_repair: boolean;
   /** Ayer pendiente que todavía se puede recuperar hoy (la racha está en riesgo). */
   repair_day: string | null;
+  /** Del día por recuperar: si yo ya contesté (false si no hay día o el servidor es viejo). */
+  repair_mine_done: boolean;
+  /** Del día por recuperar: si mi pareja ya contestó. */
+  repair_partner_done: boolean;
+  /** Último día que rompió una racha (D160); null si nunca o servidor viejo. */
+  broken_day: string | null;
+  /** La racha que se perdió ese día. */
+  broken_from: number | null;
+  /** A quién le faltó contestar a tiempo ese día. */
+  broken_missing: StreakMissing | null;
   repairs_used: number;
   repairs_left: number;
   repairs_per_month: number;
@@ -199,6 +211,16 @@ export function parseStreak(json: Json): Streak {
     today_is_repair:
       json.today_is_repair === undefined ? false : bool(json, 'today_is_repair', 'streak'),
     repair_day: strOrNull(json, 'repair_day', 'streak'),
+    repair_mine_done: json.repair_mine_done === true,
+    repair_partner_done: json.repair_partner_done === true,
+    broken_day: typeof json.broken_day === 'string' ? json.broken_day : null,
+    broken_from: typeof json.broken_from === 'number' ? json.broken_from : null,
+    broken_missing:
+      json.broken_missing === 'me' ||
+      json.broken_missing === 'partner' ||
+      json.broken_missing === 'both'
+        ? json.broken_missing
+        : null,
     repairs_used: json.repairs_used === undefined ? 0 : num(json, 'repairs_used', 'streak'),
     repairs_left: json.repairs_left === undefined ? 5 : num(json, 'repairs_left', 'streak'),
     repairs_per_month:

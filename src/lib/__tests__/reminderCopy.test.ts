@@ -28,7 +28,23 @@ describe('reminderCopy', () => {
       }
     }
   });
-  it('nombra a la pareja cuando hay nombre', () => {
-    expect(reminderCopy({ partner: 'Ale', seed: 0 }).body).toContain('Ale');
+  it('nombra a la pareja en alguna variante cuando hay nombre', () => {
+    const bodies = [0, 1, 2, 3].map((seed) => reminderCopy({ partner: 'Ale', seed }).body);
+    expect(bodies.some((b) => b.includes('Ale'))).toBe(true);
+  });
+  it('sin saber nada de la pareja nunca dice que ya contestó ni que espera', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      for (const partner of ['Ale', null]) {
+        const c = reminderCopy({ partner, seed });
+        expect(`${c.title} ${c.body}`).not.toMatch(/contest[óo]|esperando|duda|contéstale/i);
+      }
+    }
+  });
+  it('si ya se sabía que contestó, lo dice', () => {
+    for (let seed = 0; seed < 4; seed++) {
+      const c = reminderCopy({ partner: 'Ale', seed, partnerAnswered: true });
+      expect(c.body).toMatch(/Ale/);
+      expect(c.body.length).toBeLessThanOrEqual(120);
+    }
   });
 });

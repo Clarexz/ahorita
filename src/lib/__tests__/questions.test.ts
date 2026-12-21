@@ -295,6 +295,11 @@ describe('parseStreak / parseCategoryQuestion', () => {
         repairs_used: 2,
         repairs_left: 3,
         repairs_per_month: 5,
+        repair_mine_done: true,
+        repair_partner_done: false,
+        broken_day: '2026-10-20',
+        broken_from: 10,
+        broken_missing: 'partner',
         missing_days: ['2026-10-29'],
       }),
     ).toEqual({
@@ -307,12 +312,27 @@ describe('parseStreak / parseCategoryQuestion', () => {
       repairs_used: 2,
       repairs_left: 3,
       repairs_per_month: 5,
+      repair_mine_done: true,
+      repair_partner_done: false,
+      broken_day: '2026-10-20',
+      broken_from: 10,
+      broken_missing: 'partner',
       missing_days: ['2026-10-29'],
     });
     // Servidor sin migrar: valores por omisión.
     expect(
       parseStreak({ current: 0, best: 0, today: 'x', today_done: false, missing_days: [] }),
-    ).toMatchObject({ repair_day: null, repairs_used: 0, repairs_left: 5, repairs_per_month: 5 });
+    ).toMatchObject({
+      repair_day: null,
+      repairs_used: 0,
+      repairs_left: 5,
+      repairs_per_month: 5,
+      repair_mine_done: false,
+      repair_partner_done: false,
+      broken_day: null,
+      broken_from: null,
+      broken_missing: null,
+    });
     expect(() =>
       parseStreak({
         current: 0,

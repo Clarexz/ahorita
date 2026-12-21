@@ -8,8 +8,9 @@ import { create } from 'zustand';
 
 import { useSession } from '@/features/auth';
 import { useCouple } from '@/features/couple';
-import { questionKeys, useDailyQuestion } from '@/features/questions';
+import { questionKeys, useDailyQuestion, useStreak } from '@/features/questions';
 import { storyKeys } from '@/features/stories';
+import { useVisits } from '@/features/visits';
 import {
   DEFAULT_PREFS,
   notificationKind,
@@ -32,7 +33,11 @@ import {
   onTokenChange,
   requestPermission,
   syncReminders,
+  syncVisitReminders,
+  syncStreakRiskReminder,
   cancelReminders,
+  cancelStreakRiskReminder,
+  cancelVisitReminders,
   isPushSupported,
   type PushPermission,
   type PushStatus,
@@ -226,6 +231,8 @@ export function NotificationsBridge(): null {
   const coupleId = couple?.id ?? null;
   const { prefs } = useNotificationPrefs();
   const { card, isLoading: cardLoading, day } = useDailyQuestion();
+  const { visits, isLoading: visitsLoading, isError: visitsError } = useVisits();
+  const { streak, isLoading: streakLoading } = useStreak();
   const status = usePermissionStore((s) => s.status);
   const [activeTick, setActiveTick] = useState(0);
 
@@ -279,6 +286,7 @@ export function NotificationsBridge(): null {
 
   // Recordatorio local.
   const answeredToday = card ? cardState(card) !== 'unanswered' : false;
+  const partnerAnsweredToday = !!card?.partner_answered;
   const partnerName = partner?.nickname || partner?.display_name || null;
   const waitingForCard = !!coupleId && cardLoading;
   useEffect(() => {
@@ -287,17 +295,64 @@ export function NotificationsBridge(): null {
       if (status !== 'undetermined') void cancelReminders();
       return;
     }
-    void syncReminders({ time: prefs.reminderTime, answeredToday, partnerName });
+    void syncReminders({
+      time: prefs.reminderTime,
+      answeredToday,
+      partnerAnsweredToday,
+      partnerName,
+    });
   }, [
     status,
     prefs.reminderEnabled,
     prefs.reminderTime,
     answeredToday,
+    partnerAnsweredToday,
     partnerName,
     day,
     waitingForCard,
     activeTick,
   ]);
+
+  // Racha en riesgo (D160): ayer pendiente y a mí me falta. Va con el recordatorio diario.
+  const streakRisk = streak
+    ? {
+        today: streak.today,
+        repair_day: streak.repair_day,
+        repair_mine_done: streak.repair_mine_done,
+        repairs_left: streak.repairs_left,
+        current: streak.current,
+      }
+    : null;
+  const streakRiskKey = JSON.stringify(streakRisk);
+  const streakPending = !!coupleId && streakLoading;
+  useEffect(() => {
+    if (!isPushSupported || streakPending) return;
+    if (status !== 'granted' || !prefs.reminderEnabled) {
+      if (status !== 'undetermined') void cancelStreakRiskReminder();
+      return;
+    }
+    void syncStreakRiskReminder({ streak: streakRisk });
+    // `streakRiskKey` resume el contenido de `streakRisk`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, prefs.reminderEnabled, streakRiskKey, streakPending, day, activeTick]);
+
+  // Avisos de la visita (víspera, primer y último día, y "¿cómo les fue?"). Se cancelan y se
+  // vuelven a agendar cuando cambian las visitas; solo con permiso y "Memorias y visitas" activo.
+  // Mientras las visitas no cargan no se toca lo ya agendado.
+  const visitsKey = JSON.stringify(
+    visits.map((v) => [v.id, v.start_date, v.end_date, v.title, v.emoji]),
+  );
+  const visitsPending = !!coupleId && (visitsLoading || visitsError);
+  useEffect(() => {
+    if (!isPushSupported || visitsPending) return;
+    if (status !== 'granted' || !prefs.memories) {
+      if (status !== 'undetermined') void cancelVisitReminders();
+      return;
+    }
+    void syncVisitReminders({ visits });
+    // `visitsKey` resume el contenido de `visits`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, prefs.memories, visitsKey, visitsPending, day, activeTick]);
 
   return null;
 }

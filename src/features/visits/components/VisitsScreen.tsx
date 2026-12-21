@@ -16,54 +16,60 @@ import {
   StatTile,
   Text,
 } from '@/components';
-import { useCouple } from '@/features/couple';
-import { useCountdowns } from '@/features/events';
-import { MONTH_NAMES } from '@/lib/dateParts';
-import { daysBetween, formatNumber, parseIsoDate } from '@/lib/dates';
-import {
-  pendingVisitEvents,
-  visitLength,
-  visitRangeLabel,
-  visitStats,
-  visitYears,
-} from '@/lib/visits';
+import { useCouple, useToday } from '@/features/couple';
+import { daysBetween, formatNumber } from '@/lib/dates';
+import { visitLength, visitRangeLabel, visitStats, visitTitle, visitYears } from '@/lib/visits';
 import { useTheme } from '@/theme';
 
 import type { VisitRow } from '../api';
 import { useVisits, useVisitsRealtime } from '../hooks';
 import { VisitCalendar } from './VisitCalendar';
+import { useGoodbye } from './useGoodbye';
 
 const daysWord = (n: number) => `${formatNumber(n)} ${n === 1 ? 'día' : 'días'}`;
 
-/** "2026-10-12" -> "12 de oct". */
-function shortDate(iso: string): string {
-  const p = parseIsoDate(iso);
-  return p ? `${p.day} de ${MONTH_NAMES[p.month - 1]?.slice(0, 3)}` : '';
-}
+type Kind = 'now' | 'planned' | 'past';
 
+/** Renglón de una visita: nombre (o fechas), rango, lugar y, según el caso, "Día N", "en N días". */
 function VisitCard({
   visit,
-  current,
+  kind,
+  today,
   onPress,
+  onGoodbye,
 }: {
   visit: VisitRow;
-  current: boolean;
+  kind: Kind;
+  today: string;
   onPress: () => void;
+  onGoodbye?: () => void;
 }) {
   const { spacing } = useTheme();
-  const length = visitLength(visit);
   const range = visitRangeLabel(visit);
+  const named = !!visit.title?.trim();
+  const heading = visitTitle(visit, range);
+  let detail: string;
+  if (kind === 'now') {
+    const day = daysBetween(visit.start_date, today) + 1;
+    detail = visit.end_date
+      ? `Día ${day} de ${visitLength(visit)}`
+      : `Día ${day} · hasta nuevo aviso`;
+  } else if (kind === 'planned') {
+    const until = daysBetween(today, visit.start_date);
+    detail = until === 1 ? 'mañana' : `en ${daysWord(until)}`;
+  } else {
+    detail = daysWord(visitLength(visit));
+  }
   return (
     <Card
       onPress={onPress}
-      accessibilityLabel={`Visita ${range}, ${daysWord(length)}${visit.place ? `, ${visit.place}` : ''}`}
+      accessibilityLabel={`${heading}${named ? `, ${range}` : ''}, ${detail}${visit.place ? `, ${visit.place}` : ''}`}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <View style={{ flex: 1, gap: spacing.xxs }}>
-          <Text variant="h3">{range}</Text>
+          <Text variant="h3">{heading}</Text>
           <Text variant="note" tone="muted">
-            {daysWord(length)}
-            {current ? ' · en curso' : ''}
+            {named ? `${range} · ${detail}` : detail}
           </Text>
         </View>
         <Icon name="chevron" size={20} />
@@ -81,6 +87,11 @@ function VisitCard({
           {visit.note}
         </Text>
       ) : null}
+      {onGoodbye ? (
+        <View style={{ alignItems: 'flex-start', marginTop: spacing.xs }}>
+          <Button title="Ya nos despedimos" variant="secondary" size="sm" onPress={onGoodbye} />
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -92,22 +103,33 @@ export function VisitsScreen() {
   const { couple } = useCouple();
   useVisitsRealtime(couple?.id ?? null);
   const { visits, isLoading, isError, refetch, isRefetching } = useVisits();
-  const { visit: nextVisit, events, today } = useCountdowns();
+  const { today } = useToday();
   const anniversary = couple?.anniversary_date ?? null;
   const stats = useMemo(
     () => visitStats(visits, { start: anniversary, today }),
     [visits, anniversary, today],
   );
-  const pending = useMemo(() => pendingVisitEvents(events, visits, today), [events, visits, today]);
   const years = useMemo(() => visitYears(visits, today), [visits, today]);
   const currentYear = Number(today.slice(0, 4));
   const [pickedYear, setPickedYear] = useState<number | null>(null);
   const year = pickedYear && years.includes(pickedYear) ? pickedYear : currentYear;
+  const goodbye = useGoodbye(today);
+
+  const planned = useMemo(
+    () =>
+      visits
+        .filter((v) => v.start_date > today)
+        .sort((a, b) => (a.start_date < b.start_date ? -1 : 1)),
+    [visits, today],
+  );
+  const currentId = stats.current?.id ?? null;
+  const past = useMemo(
+    () => visits.filter((v) => v.start_date <= today && v.id !== currentId),
+    [visits, today, currentId],
+  );
 
   const create = () => router.push('/visits/edit');
   const edit = (id: string) => router.push({ pathname: '/visits/edit', params: { id } });
-  const fromEvent = (eventId: string) =>
-    router.push({ pathname: '/visits/edit', params: { eventId } });
 
   let body;
   if (isLoading) {
@@ -123,40 +145,15 @@ export function VisitsScreen() {
       </Notice>
     );
   } else {
-    const waiting = nextVisit ? nextVisit.daysUntil : null;
-    const pendingCards = pending.slice(0, 2).map((e) => (
-      <Card key={e.id}>
-        <Text variant="h3">¿Ya se vieron el {shortDate(e.date.slice(0, 10))}?</Text>
-        <Text variant="note" tone="muted">
-          {e.title}
-        </Text>
-        <View style={{ alignItems: 'flex-start', marginTop: spacing.xs }}>
-          <Button title="Apuntarla" variant="secondary" size="sm" onPress={() => fromEvent(e.id)} />
-        </View>
-      </Card>
-    ));
-    const waitingLink =
-      waiting !== null ? (
-        <View style={{ alignItems: 'flex-start' }}>
-          <Button
-            title={waiting === 0 ? 'Se ven hoy' : `Faltan ${daysWord(waiting)} para la próxima`}
-            variant="ghost"
-            onPress={() => router.push('/events')}
-          />
-        </View>
-      ) : null;
-
     body =
       visits.length === 0 ? (
         <View style={{ gap: spacing.lg }}>
           <EmptyState
             art="circles"
             title="Aquí irá su primera visita"
-            body="Cuando se vean, apúntenla y vayan llenando el calendario. Cada círculo es un día en persona."
-            action={{ label: 'Apuntar la primera', onPress: create }}
+            body="Planeen la próxima o apunten la que ya vivieron, y vayan llenando el calendario. Cada círculo es un día en persona."
+            action={{ label: 'Planear visita', onPress: create }}
           />
-          {pendingCards}
-          {waitingLink}
         </View>
       ) : (
         <View style={{ gap: spacing.xl }}>
@@ -176,28 +173,29 @@ export function VisitsScreen() {
                 </Text>
               </View>
             ) : null}
-            {waitingLink}
           </View>
 
-          <View style={{ gap: spacing.sm }}>
-            <View style={{ flexDirection: 'row', gap: spacing.md }}>
-              <StatTile
-                value={formatNumber(stats.daysTogether)}
-                label={stats.daysTogether === 1 ? 'día juntos' : 'días juntos'}
-                icon="couple"
-              />
-              <StatTile
-                value={formatNumber(stats.daysApart)}
-                label={stats.daysApart === 1 ? 'día separados' : 'días separados'}
-                icon="distance"
-              />
+          {stats.count > 0 ? (
+            <View style={{ gap: spacing.sm }}>
+              <View style={{ flexDirection: 'row', gap: spacing.md }}>
+                <StatTile
+                  value={formatNumber(stats.daysTogether)}
+                  label={stats.daysTogether === 1 ? 'día juntos' : 'días juntos'}
+                  icon="couple"
+                />
+                <StatTile
+                  value={formatNumber(stats.daysApart)}
+                  label={stats.daysApart === 1 ? 'día separados' : 'días separados'}
+                  icon="distance"
+                />
+              </View>
+              {stats.pctTogether !== null ? (
+                <Text variant="note" tone="muted">
+                  {stats.pctTogether}% del tiempo han estado juntos en persona.
+                </Text>
+              ) : null}
             </View>
-            {stats.pctTogether !== null ? (
-              <Text variant="note" tone="muted">
-                {stats.pctTogether}% del tiempo han estado juntos en persona.
-              </Text>
-            ) : null}
-          </View>
+          ) : null}
 
           <View style={{ gap: spacing.md }}>
             <Text variant="h3" accessibilityRole="header">
@@ -218,21 +216,60 @@ export function VisitsScreen() {
             <VisitCalendar visits={visits} year={year} today={today} />
           </View>
 
-          {pendingCards.length > 0 ? <View style={{ gap: spacing.md }}>{pendingCards}</View> : null}
+          <Button title="Planear visita" onPress={create} fullWidth />
 
-          <View style={{ gap: spacing.md }}>
-            <Text variant="h3" accessibilityRole="header">
-              Todas las visitas
-            </Text>
-            {visits.map((v) => (
+          {stats.current ? (
+            <View style={{ gap: spacing.md }}>
+              <Text variant="h3" accessibilityRole="header">
+                Ahora
+              </Text>
               <VisitCard
-                key={v.id}
-                visit={v}
-                current={stats.current?.id === v.id}
-                onPress={() => edit(v.id)}
+                visit={stats.current}
+                kind="now"
+                today={today}
+                onPress={() => edit(stats.current!.id)}
+                onGoodbye={
+                  stats.current.end_date === null
+                    ? () => goodbye.confirm(stats.current!)
+                    : undefined
+                }
               />
-            ))}
-          </View>
+            </View>
+          ) : null}
+
+          {planned.length > 0 ? (
+            <View style={{ gap: spacing.md }}>
+              <Text variant="h3" accessibilityRole="header">
+                Planeadas
+              </Text>
+              {planned.map((v) => (
+                <VisitCard
+                  key={v.id}
+                  visit={v}
+                  kind="planned"
+                  today={today}
+                  onPress={() => edit(v.id)}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {past.length > 0 ? (
+            <View style={{ gap: spacing.md }}>
+              <Text variant="h3" accessibilityRole="header">
+                Todas las visitas
+              </Text>
+              {past.map((v) => (
+                <VisitCard
+                  key={v.id}
+                  visit={v}
+                  kind="past"
+                  today={today}
+                  onPress={() => edit(v.id)}
+                />
+              ))}
+            </View>
+          ) : null}
 
           {stats.longestVisit !== null ? (
             <View style={{ gap: spacing.md }}>
@@ -284,7 +321,7 @@ export function VisitsScreen() {
             <IconButton
               name="plus"
               variant="filled"
-              accessibilityLabel="Apuntar una visita"
+              accessibilityLabel="Nueva visita"
               onPress={create}
             />
           }
