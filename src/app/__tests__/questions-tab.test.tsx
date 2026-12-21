@@ -35,6 +35,11 @@ const baseStreak: Streak = {
   repairs_used: 2,
   repairs_left: 3,
   repairs_per_month: 5,
+  repair_mine_done: false,
+  repair_partner_done: false,
+  broken_day: null,
+  broken_from: null,
+  broken_missing: null,
   missing_days: ['2026-11-03'],
 };
 let mockStreak: Streak = baseStreak;
@@ -141,9 +146,9 @@ describe('Pestaña Preguntas', () => {
 
   it('ofrece recuperar ayer con el cupo que queda', async () => {
     await renderScreen();
-    expect(screen.getByText(/Se les pasó ayer/)).toBeTruthy();
+    expect(screen.getByText(/Se les pasó la de ayer/)).toBeTruthy();
     expect(screen.getByText('Les quedan 3 de 5 recuperaciones este mes')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Recuperar ayer' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Contestar la de ayer' }));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/question',
       params: { day: '2026-11-03' },
@@ -153,14 +158,37 @@ describe('Pestaña Preguntas', () => {
   it('sin cupo no muestra nada de recuperación', async () => {
     mockStreak = { ...baseStreak, repairs_left: 0 };
     await renderScreen();
-    expect(screen.queryByText(/Se les pasó ayer/)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Recuperar ayer' })).toBeNull();
+    expect(screen.queryByText(/Se les pasó/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Contestar la de ayer' })).toBeNull();
+  });
+
+  it('si ya hice mi parte, dice que falta mi pareja', async () => {
+    mockStreak = { ...baseStreak, repair_mine_done: true };
+    await renderScreen();
+    expect(screen.getByText(/Ya hiciste tu parte\. Falta /)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ver la de ayer' })).toBeTruthy();
+  });
+
+  it('explica una racha rota reciente', async () => {
+    mockStreak = {
+      ...baseStreak,
+      current: 1,
+      repair_day: null,
+      missing_days: [],
+      broken_day: '2026-11-02',
+      broken_from: 10,
+      broken_missing: 'both',
+    };
+    await renderScreen();
+    expect(
+      screen.getByText(/Se les rompió su racha de 10 días: la del 2 de noviembre/),
+    ).toBeTruthy();
   });
 
   it('si hoy recuperaron ayer, lo avisa', async () => {
     mockStreak = { ...baseStreak, today_is_repair: true, repair_day: null, missing_days: [] };
     await renderScreen();
-    expect(screen.getByText('Hoy recuperaron ayer; hoy no suma a la racha.')).toBeTruthy();
+    expect(screen.getByText(/¡Racha salvada!/)).toBeTruthy();
   });
   it('muestra los temas con su avance y los abre', async () => {
     mockPacks = [pack({})];

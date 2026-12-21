@@ -8,7 +8,7 @@ import { create } from 'zustand';
 
 import { useSession } from '@/features/auth';
 import { useCouple } from '@/features/couple';
-import { questionKeys, useDailyQuestion } from '@/features/questions';
+import { questionKeys, useDailyQuestion, useStreak } from '@/features/questions';
 import { storyKeys } from '@/features/stories';
 import { useVisits } from '@/features/visits';
 import {
@@ -34,7 +34,9 @@ import {
   requestPermission,
   syncReminders,
   syncVisitReminders,
+  syncStreakRiskReminder,
   cancelReminders,
+  cancelStreakRiskReminder,
   cancelVisitReminders,
   isPushSupported,
   type PushPermission,
@@ -230,6 +232,7 @@ export function NotificationsBridge(): null {
   const { prefs } = useNotificationPrefs();
   const { card, isLoading: cardLoading, day } = useDailyQuestion();
   const { visits, isLoading: visitsLoading, isError: visitsError } = useVisits();
+  const { streak, isLoading: streakLoading } = useStreak();
   const status = usePermissionStore((s) => s.status);
   const [activeTick, setActiveTick] = useState(0);
 
@@ -309,6 +312,29 @@ export function NotificationsBridge(): null {
     waitingForCard,
     activeTick,
   ]);
+
+  // Racha en riesgo (D160): ayer pendiente y a mí me falta. Va con el recordatorio diario.
+  const streakRisk = streak
+    ? {
+        today: streak.today,
+        repair_day: streak.repair_day,
+        repair_mine_done: streak.repair_mine_done,
+        repairs_left: streak.repairs_left,
+        current: streak.current,
+      }
+    : null;
+  const streakRiskKey = JSON.stringify(streakRisk);
+  const streakPending = !!coupleId && streakLoading;
+  useEffect(() => {
+    if (!isPushSupported || streakPending) return;
+    if (status !== 'granted' || !prefs.reminderEnabled) {
+      if (status !== 'undetermined') void cancelStreakRiskReminder();
+      return;
+    }
+    void syncStreakRiskReminder({ streak: streakRisk });
+    // `streakRiskKey` resume el contenido de `streakRisk`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, prefs.reminderEnabled, streakRiskKey, streakPending, day, activeTick]);
 
   // Avisos de la visita (víspera, primer y último día, y "¿cómo les fue?"). Se cancelan y se
   // vuelven a agendar cuando cambian las visitas; solo con permiso y "Memorias y visitas" activo.

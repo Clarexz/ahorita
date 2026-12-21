@@ -260,6 +260,19 @@ describe('buildNotification', () => {
     expect(b?.visible).toBe(true);
     expect(b?.data.url).toBe('/settings/notifications');
   });
+  it('respuesta de ayer con la racha en juego (D160)', () => {
+    const r = buildNotification(
+      ev('answer', {
+        question_id: 'q1',
+        day: '2026-11-02',
+        repair: true,
+        repair_saved: false,
+        streak_current: 10,
+      }),
+    )!;
+    expect(r.body).toContain('salvar su racha de 10 días');
+    expect(r.data.url).toBe('/question?id=q1');
+  });
   it('rutas y canales', () => {
     const a = buildNotification(
       ev('answer', { question_id: 'q1', day: '2026-11-02', question_text: '¿Qué tal?' }),

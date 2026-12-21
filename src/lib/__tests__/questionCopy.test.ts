@@ -8,7 +8,9 @@ import {
   repairPrompt,
   repairsLeftLine,
   repairView,
-  REPAIR_TODAY_NOTE,
+  brokenNote,
+  repairButtonLabel,
+  repairedTodayNote,
   sameChoice,
   streakLine,
   streakView,
@@ -33,10 +35,19 @@ describe('questionCopy', () => {
   });
 
   it('escribe el aviso de recuperar ayer', () => {
-    expect(repairPrompt(12)).toBe(
-      'Se les pasó ayer. Contesten la de ayer hoy para salvar su racha de 12 días; hoy ya no suma.',
+    expect(repairPrompt({ current: 12, who: 'none' }, 'Ana')).toBe(
+      'Se les pasó la de ayer. Contéstenla los dos antes de medianoche para salvar su racha de 12 días.',
     );
-    expect(repairPrompt(1)).toContain('racha de 1 día;');
+    expect(repairPrompt({ current: 1, who: 'me' }, 'Ana')).toBe(
+      'Ya hiciste tu parte. Falta Ana: tiene hasta medianoche para contestar la de ayer y salvar su racha de 1 día.',
+    );
+    expect(repairPrompt({ current: 3, who: 'partner' }, 'Ana')).toMatch(
+      /^Ana ya hizo su parte\. Contesta/,
+    );
+    expect(repairButtonLabel('me')).toBe('Ver la de ayer');
+    expect(repairButtonLabel('none')).toBe('Contestar la de ayer');
+    expect(repairedTodayNote(5, true)).toBe('¡Racha salvada! Van 5 días seguidos.');
+    expect(repairedTodayNote(4, false)).toMatch(/contesten la de hoy/);
     expect(repairsLeftLine(3, 5)).toBe('Les quedan 3 de 5 recuperaciones este mes');
     expect(repairsLeftLine(1, 5)).toBe('Les queda 1 de 5 recuperación este mes');
     expect(repairsLeftLine(0, 5)).toMatch(/Ya no les quedan/);
@@ -53,6 +64,11 @@ describe('questionCopy', () => {
       repairs_used: 1,
       repairs_left: 4,
       repairs_per_month: 5,
+      repair_mine_done: false,
+      repair_partner_done: false,
+      broken_day: null,
+      broken_from: null,
+      broken_missing: null,
       missing_days: ['2026-11-03'],
     };
     expect(repairView(s)).toEqual({
@@ -61,13 +77,53 @@ describe('questionCopy', () => {
       current: 4,
       left: 4,
       perMonth: 5,
+      who: 'none',
+    });
+    expect(repairView({ ...s, repair_partner_done: true })).toMatchObject({ who: 'partner' });
+    expect(repairView({ ...s, repair_mine_done: true, repair_partner_done: true })).toMatchObject({
+      who: 'me',
     });
     expect(repairView({ ...s, repairs_left: 0 })).toEqual({ kind: 'none' });
     expect(repairView({ ...s, repair_day: null })).toEqual({ kind: 'none' });
     expect(repairView({ ...s, today_is_repair: true, repair_day: null })).toEqual({
       kind: 'repaired_today',
+      current: 4,
+      todayDone: false,
     });
-    expect(REPAIR_TODAY_NOTE).toMatch(/no suma/);
+  });
+
+  it('explica la racha rota solo unos días y sin culpar', () => {
+    const s: Streak = {
+      current: 1,
+      best: 10,
+      today: '2026-11-04',
+      today_done: true,
+      today_is_repair: false,
+      repair_day: null,
+      repairs_used: 0,
+      repairs_left: 5,
+      repairs_per_month: 5,
+      repair_mine_done: false,
+      repair_partner_done: false,
+      broken_day: '2026-11-02',
+      broken_from: 10,
+      broken_missing: 'partner',
+      missing_days: [],
+    };
+    const v = repairView(s);
+    expect(v).toEqual({ kind: 'broken', day: '2026-11-02', from: 10, missing: 'partner' });
+    if (v.kind !== 'broken') throw new Error('esperaba broken');
+    expect(brokenNote(v, 'Ana')).toBe(
+      'Se les rompió su racha de 10 días: faltó la respuesta de Ana en la del 2 de noviembre. Para la próxima: si se les pasa un día, tienen hasta la medianoche del día siguiente para recuperarlo.',
+    );
+    expect(brokenNote({ ...v, missing: 'me' }, 'Ana')).toMatch(/faltó tu respuesta en la del 2/);
+    expect(brokenNote({ ...v, missing: null }, 'Ana')).toMatch(
+      /la del 2 de noviembre se quedó sin contestar/,
+    );
+    // Ya pasó mucho, o la racha nueva ya superó a la rota, o era de 1 día: no se explica.
+    expect(repairView({ ...s, today: '2026-11-06' })).toEqual({ kind: 'none' });
+    expect(repairView({ ...s, current: 11 })).toEqual({ kind: 'none' });
+    expect(repairView({ ...s, broken_from: 1 })).toEqual({ kind: 'none' });
   });
 
   it('cuenta comentarios', () => {
@@ -108,6 +164,11 @@ describe('questionCopy', () => {
       repairs_used: 0,
       repairs_left: 5,
       repairs_per_month: 5,
+      repair_mine_done: false,
+      repair_partner_done: false,
+      broken_day: null,
+      broken_from: null,
+      broken_missing: null,
       missing_days: ['a'],
     };
     expect(streakView(s)).toEqual({ kind: 'streak', current: 4, missing: 1 });

@@ -1,6 +1,8 @@
 /** Textos y decisiones de presentación de las preguntas (funciones puras, es-MX). */
+import { MONTH_NAMES } from '@/lib/dateParts';
+import { daysBetween, parseIsoDate } from '@/lib/dates';
 import type { PackStatus } from '@/lib/packs';
-import { OTHER_CHOICE, type QuestionCard, type Streak } from '@/lib/questions';
+import { OTHER_CHOICE, type QuestionCard, type Streak, type StreakMissing } from '@/lib/questions';
 
 export function pluralDays(n: number): string {
   return n === 1 ? '1 día' : `${n} días`;
@@ -12,9 +14,31 @@ export function streakLine(current: number): string {
   return `${current === 1 ? '1 día seguido' : `${current} días seguidos`} contestando.`;
 }
 
-/** Aviso de la racha en riesgo: ayer quedó sin contestar y todavía se puede recuperar. */
-export function repairPrompt(current: number): string {
-  return `Se les pasó ayer. Contesten la de ayer hoy para salvar su racha de ${pluralDays(current)}; hoy ya no suma.`;
+/** "29 de octubre" a partir de 'YYYY-MM-DD'. */
+function dayMonth(iso: string): string {
+  const p = parseIsoDate(iso);
+  return p ? `${p.day} de ${MONTH_NAMES[p.month - 1]}` : iso;
+}
+
+/** Aviso de la racha en riesgo: ayer quedó sin contestar y todavía se puede recuperar (D160). */
+export function repairPrompt(
+  view: Pick<Extract<RepairView, { kind: 'repair' }>, 'current' | 'who'>,
+  partnerName: string,
+): string {
+  const racha = `su racha de ${pluralDays(view.current)}`;
+  switch (view.who) {
+    case 'me':
+      return `Ya hiciste tu parte. Falta ${partnerName}: tiene hasta medianoche para contestar la de ayer y salvar ${racha}.`;
+    case 'partner':
+      return `${partnerName} ya hizo su parte. Contesta la de ayer antes de medianoche para salvar ${racha}.`;
+    default:
+      return `Se les pasó la de ayer. Contéstenla los dos antes de medianoche para salvar ${racha}.`;
+  }
+}
+
+/** Texto del botón del aviso: contestar si me falta, o solo ver la de ayer. */
+export function repairButtonLabel(who: RepairWho): string {
+  return who === 'me' ? 'Ver la de ayer' : 'Contestar la de ayer';
 }
 
 /** "Les quedan 3 de 5 recuperaciones este mes". */
@@ -23,17 +47,53 @@ export function repairsLeftLine(left: number, perMonth: number): string {
   return `${left === 1 ? 'Les queda' : 'Les quedan'} ${left} de ${perMonth} ${left === 1 ? 'recuperación' : 'recuperaciones'} este mes`;
 }
 
-/** Hoy se recuperó ayer: la pregunta de hoy cuenta como hecha pero no suma a la racha. */
-export const REPAIR_TODAY_NOTE = 'Hoy recuperaron ayer; hoy no suma a la racha.';
+/** Hoy es el día siguiente a una recuperación: la racha se salvó y la de hoy también suma. */
+export function repairedTodayNote(current: number, todayDone: boolean): string {
+  return todayDone
+    ? `¡Racha salvada! Van ${pluralDays(current)} seguidos.`
+    : `¡Racha salvada! Siguen con ${pluralDays(current)}; contesten la de hoy para sumar uno más.`;
+}
+
+/** Por qué se rompió la racha, sin culpar: qué día, cuánto y la regla para la próxima. */
+export function brokenNote(
+  view: Extract<RepairView, { kind: 'broken' }>,
+  partnerName: string,
+): string {
+  const lost = `Se les rompió su racha de ${pluralDays(view.from)}`;
+  const day = `la del ${dayMonth(view.day)}`;
+  const why =
+    view.missing === 'me'
+      ? `faltó tu respuesta en ${day}`
+      : view.missing === 'partner'
+        ? `faltó la respuesta de ${partnerName} en ${day}`
+        : `${day} se quedó sin contestar`;
+  return `${lost}: ${why}. Para la próxima: si se les pasa un día, tienen hasta la medianoche del día siguiente para recuperarlo.`;
+}
+
+export type RepairWho = 'none' | 'me' | 'partner';
 
 export type RepairView =
-  | { kind: 'repair'; day: string; current: number; left: number; perMonth: number }
-  | { kind: 'repaired_today' }
+  | {
+      kind: 'repair';
+      day: string;
+      current: number;
+      left: number;
+      perMonth: number;
+      /** Quién ya contestó la de ayer. */
+      who: RepairWho;
+    }
+  | { kind: 'repaired_today'; current: number; todayDone: boolean }
+  | { kind: 'broken'; day: string; from: number; missing: StreakMissing | null }
   | { kind: 'none' };
 
-/** Qué mostrar de la recuperación: nada si no hay día por recuperar o ya no queda cupo. */
+/** Días que se sigue explicando una racha rota. */
+export const BROKEN_NOTE_DAYS = 3;
+
+/** Qué mostrar de la recuperación (D160). */
 export function repairView(streak: Streak): RepairView {
-  if (streak.today_is_repair) return { kind: 'repaired_today' };
+  if (streak.today_is_repair) {
+    return { kind: 'repaired_today', current: streak.current, todayDone: streak.today_done };
+  }
   if (streak.repair_day && streak.repairs_left > 0) {
     return {
       kind: 'repair',
@@ -41,6 +101,21 @@ export function repairView(streak: Streak): RepairView {
       current: streak.current,
       left: streak.repairs_left,
       perMonth: streak.repairs_per_month,
+      who: streak.repair_mine_done ? 'me' : streak.repair_partner_done ? 'partner' : 'none',
+    };
+  }
+  if (
+    streak.broken_day &&
+    streak.broken_from !== null &&
+    streak.broken_from >= 2 &&
+    streak.current < streak.broken_from &&
+    daysBetween(streak.broken_day, streak.today) <= BROKEN_NOTE_DAYS
+  ) {
+    return {
+      kind: 'broken',
+      day: streak.broken_day,
+      from: streak.broken_from,
+      missing: streak.broken_missing,
     };
   }
   return { kind: 'none' };

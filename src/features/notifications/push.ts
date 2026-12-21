@@ -14,6 +14,7 @@ import {
   shouldShowInForeground,
 } from '@/lib/notifications';
 import { reminderCopy } from '@/lib/reminderCopy';
+import { STREAK_RISK_ID_PREFIX, streakRiskReminder } from '@/lib/streakReminder';
 import type { VisitLike } from '@/lib/visits';
 import {
   VISIT_ID_PREFIX,
@@ -124,6 +125,7 @@ async function cancelByPrefix(prefix: string): Promise<void> {
 
 const cancelReminderIds = () => cancelByPrefix(REMINDER_ID_PREFIX);
 const cancelVisitIds = () => cancelByPrefix(VISIT_ID_PREFIX);
+const cancelStreakRiskIds = () => cancelByPrefix(STREAK_RISK_ID_PREFIX);
 
 // Las operaciones se encadenan para que dos sincronizaciones seguidas no se pisen.
 let queue: Promise<unknown> = Promise.resolve();
@@ -217,5 +219,38 @@ export function syncVisitReminders(input: {
         },
       });
     }
+  }).catch(() => {});
+}
+
+// ---------------------------------------------------------------------------
+// Racha en riesgo (v0.17, D160)
+// ---------------------------------------------------------------------------
+
+/** Cancela el aviso local de racha en riesgo (`streak-risk-*`). */
+export function cancelStreakRiskReminder(): Promise<void> {
+  if (!isPushSupported) return Promise.resolve();
+  return enqueue(cancelStreakRiskIds).catch(() => {});
+}
+
+/** Agenda (o quita) el aviso de la tarde cuando ayer quedó pendiente y me falta contestarla. */
+export function syncStreakRiskReminder(input: {
+  streak: Parameters<typeof streakRiskReminder>[0];
+  now?: Date;
+}): Promise<void> {
+  if (!isPushSupported) return Promise.resolve();
+  return enqueue(async () => {
+    await ensureChannels();
+    await cancelStreakRiskIds();
+    const r = streakRiskReminder(input.streak, input.now ?? new Date());
+    if (!r) return;
+    await Notifications.scheduleNotificationAsync({
+      identifier: r.id,
+      content: { title: r.title, body: r.body, data: { kind: 'reminder', url: r.url } },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: r.date,
+        channelId: REMINDER_CHANNEL,
+      },
+    });
   }).catch(() => {});
 }

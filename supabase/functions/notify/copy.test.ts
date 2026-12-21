@@ -54,6 +54,47 @@ describe('truncate', () => {
   });
 });
 
+describe('answerCopy con la racha en juego (D160)', () => {
+  const b = { actor: 'Ana', recipient: 'Leo', seed: 0, daily: true, questionText: '¿Qué tal?' };
+  it('pide la de ayer cuando la pareja ya hizo su parte', () => {
+    expect(
+      answerCopy({
+        ...b,
+        recipientAnswered: false,
+        streak: { repair: true, saved: false, current: 10 },
+      }).body,
+    ).toBe(
+      'Ya hizo su parte para salvar su racha de 10 días. Contesta la de ayer antes de medianoche.',
+    );
+  });
+  it('avisa que la racha se salvó', () => {
+    expect(
+      answerCopy({
+        ...b,
+        recipientAnswered: true,
+        streak: { repair: false, saved: true, current: 1 },
+      }).body,
+    ).toBe('Contestó la de ayer: racha salvada. Siguen con 1 día.');
+  });
+  it('sin racha en juego usa el copy normal', () => {
+    const normal = answerCopy({ ...b, recipientAnswered: false });
+    expect(
+      answerCopy({
+        ...b,
+        recipientAnswered: false,
+        streak: { repair: false, saved: false, current: 3 },
+      }),
+    ).toEqual(normal);
+    expect(
+      answerCopy({
+        ...b,
+        recipientAnswered: false,
+        streak: { repair: true, saved: false, current: 0 },
+      }),
+    ).toEqual(normal);
+  });
+});
+
 describe('copys', () => {
   const seeds = [0, 1, 2, 3, 4, 5, 17];
   it('respetan los límites con nombres y textos largos', () => {
@@ -61,7 +102,8 @@ describe('copys', () => {
       const b = { ...base, seed };
       for (const daily of [true, false])
         for (const recipientAnswered of [true, false])
-          within(answerCopy({ ...b, daily, recipientAnswered, questionText: LONG_TEXT }));
+          for (const streak of [null, { repair: true, saved: true, current: 365 }])
+            within(answerCopy({ ...b, daily, recipientAnswered, questionText: LONG_TEXT, streak }));
       within(commentCopy({ ...b, body: LONG_TEXT, questionText: LONG_TEXT }));
       within(commentCopy({ ...b, body: null, questionText: LONG_TEXT }));
       within(moodCopy({ ...b, emoji: '😀', note: LONG_TEXT }));

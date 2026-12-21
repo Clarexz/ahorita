@@ -221,6 +221,14 @@ export function buildNotification(event: NotifyEvent): BuiltNotification | null 
         daily: day !== null,
         recipientAnswered: d.recipient_answered === true,
         questionText: str(d.question_text),
+        streak:
+          typeof d.streak_current === 'number'
+            ? {
+                repair: d.repair === true,
+                saved: d.repair_saved === true,
+                current: d.streak_current,
+              }
+            : null,
       });
       break;
     case 'comment': {

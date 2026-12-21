@@ -51,13 +51,33 @@ function finish(title: string, body: string): Copy {
 
 // Las notificaciones llevan el nombre de quien escribe como título y una frase corta como cuerpo.
 
+const days = (n: number) => (n === 1 ? '1 día' : `${n} días`);
+
 export function answerCopy(
-  i: CopyBase & { daily: boolean; recipientAnswered: boolean; questionText: string | null },
+  i: CopyBase & {
+    daily: boolean;
+    recipientAnswered: boolean;
+    questionText: string | null;
+    /** La de ayer y la racha depende de ella (D160): `repair` falta quien recibe; `saved` ya se salvó. */
+    streak?: { repair: boolean; saved: boolean; current: number } | null;
+  },
 ): Copy {
   const a = short(i.actor);
   const q = quoted(i.questionText);
   const extra = i.daily ? '' : ' la pregunta extra';
   const tail = q ? ` ${q}` : '';
+  const s = i.streak;
+  if (s && s.current > 0) {
+    if (s.saved && i.recipientAnswered) {
+      return finish(a, `Contestó la de ayer: racha salvada. Siguen con ${days(s.current)}.`);
+    }
+    if (s.repair && !i.recipientAnswered) {
+      return finish(
+        a,
+        `Ya hizo su parte para salvar su racha de ${days(s.current)}. Contesta la de ayer antes de medianoche.`,
+      );
+    }
+  }
   if (i.recipientAnswered) {
     return pick(
       [

@@ -28,6 +28,8 @@ describe('computeStreak', () => {
       repairDay: null,
       repairsUsed: 0,
       repairsLeft: REPAIRS_PER_MONTH,
+      brokenDay: null,
+      brokenFrom: null,
     });
     expect(REPAIRS_PER_MONTH).toBe(5);
   });
@@ -42,16 +44,16 @@ describe('computeStreak', () => {
     expect(r).toMatchObject({ current: 4, best: 4, todayDone: true, todayIsRepair: false });
   });
 
-  it('recuperación válida: el día perdido cuenta, hoy queda neutral y no suma', () => {
-    // 27 y 28 completos; el 29 se contestó hoy (30). Hoy (aunque tenga su propia pregunta lista) no suma.
+  it('recuperación válida: el día perdido cuenta y hoy (día de gracia) también suma', () => {
+    // 27 y 28 completos; el 29 se contestó hoy (30) y la de hoy también: 4 días (D160).
     const r = run('2026-10-30', [
       ...same('2026-10-27', '2026-10-28'),
       { day: '2026-10-29', completedOn: '2026-10-30' },
       { day: '2026-10-30', completedOn: '2026-10-30' },
     ]);
     expect(r).toMatchObject({
-      current: 3,
-      best: 3,
+      current: 4,
+      best: 4,
       todayDone: true,
       todayIsRepair: true,
       repairDay: null,
@@ -60,7 +62,7 @@ describe('computeStreak', () => {
     });
   });
 
-  it('repair_day pendiente: ayer sin completar con racha; hoy contestado no suma', () => {
+  it('repair_day pendiente: ayer sin completar con racha; hoy contestado está hecho pero no suma', () => {
     const base = same('2026-10-27', '2026-10-28');
     expect(run('2026-10-30', base)).toMatchObject({
       current: 2,
@@ -72,7 +74,7 @@ describe('computeStreak', () => {
     expect(answeredToday).toMatchObject({
       current: 2,
       repairDay: '2026-10-29',
-      todayDone: false,
+      todayDone: true,
     });
   });
 
@@ -172,9 +174,10 @@ describe('computeStreak', () => {
       { day: '2026-05-31', completedOn: '2026-06-01' },
     ];
     const r = run('2026-06-01', may31, { startDay: '2026-05-01' });
+    // La del 1 de junio sigue sin contestar: día de gracia, todavía no está hecho.
     expect(r).toMatchObject({
       todayIsRepair: true,
-      todayDone: true,
+      todayDone: false,
       repairsUsed: 1,
       repairsLeft: 4,
     });
@@ -242,6 +245,39 @@ describe('computeStreak', () => {
     });
     expect(run('2026-10-30', same('2026-10-30'), { startDay: '2026-10-31' })).toMatchObject({
       current: 0,
+    });
+  });
+
+  describe('día de gracia y racha rota (D160)', () => {
+    const base = same('2026-10-27', '2026-10-28');
+    const repaired = { day: '2026-10-29', completedOn: '2026-10-30' };
+
+    it('el día de gracia sin contestar no rompe la racha', () => {
+      // Recuperaron el 29 el 30, pero la del 30 nunca la contestaron; hoy es 1 de nov.
+      const r = run('2026-11-01', [...base, repaired, ...same('2026-10-31', '2026-11-01')]);
+      expect(r).toMatchObject({ current: 5, best: 5, brokenDay: null, brokenFrom: null });
+    });
+
+    it('el día de gracia contestado tarde tampoco rompe', () => {
+      const r = run('2026-10-31', [...base, repaired]);
+      expect(r).toMatchObject({ current: 3, repairDay: null, brokenDay: null });
+    });
+
+    it('la racha rota anota el día y cuánto se perdió', () => {
+      // 27 y 28 completos; el 29 nadie terminó y hoy es 31: ya no se puede recuperar.
+      const r = run('2026-10-31', [...base, ...same('2026-10-30')]);
+      expect(r).toMatchObject({
+        current: 1,
+        best: 2,
+        brokenDay: '2026-10-29',
+        brokenFrom: 2,
+        repairDay: null,
+      });
+    });
+
+    it('sin racha previa no se anota ruptura', () => {
+      const r = run('2026-10-31', same('2026-10-30'), { startDay: '2026-10-28' });
+      expect(r).toMatchObject({ current: 1, brokenDay: null, brokenFrom: null });
     });
   });
 });
