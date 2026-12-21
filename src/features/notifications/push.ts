@@ -134,6 +134,8 @@ export function cancelReminders(): Promise<void> {
 export function syncReminders(input: {
   time: string;
   answeredToday: boolean;
+  /** La pareja ya contestó la de hoy (solo cambia el texto del recordatorio de hoy, D158). */
+  partnerAnsweredToday?: boolean;
   partnerName: string | null | undefined;
   now?: Date;
 }): Promise<void> {
@@ -147,8 +149,14 @@ export function syncReminders(input: {
       time: input.time,
       answeredToday: input.answeredToday,
     });
+    const now = input.now ?? new Date();
     for (const date of dates) {
-      const copy = reminderCopy({ partner, seed: date.getDate() + date.getMonth() });
+      const isToday = date.toDateString() === now.toDateString();
+      const copy = reminderCopy({
+        partner,
+        seed: date.getDate() + date.getMonth(),
+        partnerAnswered: isToday && !!input.partnerAnsweredToday,
+      });
       await Notifications.scheduleNotificationAsync({
         identifier: reminderId(date),
         content: {

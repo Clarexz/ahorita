@@ -279,6 +279,7 @@ export function NotificationsBridge(): null {
 
   // Recordatorio local.
   const answeredToday = card ? cardState(card) !== 'unanswered' : false;
+  const partnerAnsweredToday = !!card?.partner_answered;
   const partnerName = partner?.nickname || partner?.display_name || null;
   const waitingForCard = !!coupleId && cardLoading;
   useEffect(() => {
@@ -287,12 +288,18 @@ export function NotificationsBridge(): null {
       if (status !== 'undetermined') void cancelReminders();
       return;
     }
-    void syncReminders({ time: prefs.reminderTime, answeredToday, partnerName });
+    void syncReminders({
+      time: prefs.reminderTime,
+      answeredToday,
+      partnerAnsweredToday,
+      partnerName,
+    });
   }, [
     status,
     prefs.reminderEnabled,
     prefs.reminderTime,
     answeredToday,
+    partnerAnsweredToday,
     partnerName,
     day,
     waitingForCard,
