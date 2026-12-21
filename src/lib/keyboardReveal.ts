@@ -29,3 +29,16 @@ export function revealScrollOffset({
   if (wantTop < scrollY) return wantTop;
   return null;
 }
+
+/**
+ * Cuánto subir algo pegado abajo (el composer de comentarios) para que quede justo arriba del
+ * teclado. `keyboard` es la altura del teclado medida desde el borde inferior de la pantalla (en
+ * edge-to-edge incluye la barra de navegación); `below` es lo que ya hay entre ese algo y el borde
+ * (safe area + padding de la pantalla), y `air` el aire que se deja sobre el teclado. Con el
+ * teclado cerrado no se sube nada. No mide posiciones en la ventana (D157).
+ */
+export function keyboardLift(keyboard: number, below: number, air = 0): number {
+  'worklet';
+  if (keyboard <= 0) return 0;
+  return Math.max(0, keyboard - below + air);
+}
