@@ -189,122 +189,82 @@ select pg_temp.assert(public.get_love_languages() ->> 'partner_done' = 'false', 
 reset role;
 
 -- =============================================================================
--- 3) Visitas
+-- 3) Visitas (v0.17, D159: pasadas, en curso, planeadas o abiertas; con nombre y emoji)
 -- =============================================================================
 select pg_temp.as_user('A');
-select pg_temp.expect_error($q$select public.save_visit(current_date + 10, current_date + 12)$q$, 'invalid_visit');
 select pg_temp.expect_error($q$select public.save_visit(current_date - 1, current_date - 3)$q$, 'invalid_visit');
 select pg_temp.expect_error($q$select public.save_visit(current_date - 500, current_date - 1)$q$, 'invalid_visit');
 select pg_temp.expect_error($q$select public.save_visit(null, current_date)$q$, 'invalid_visit');
-select pg_temp.expect_error($q$select public.save_visit(current_date - 3, current_date, repeat('x', 81))$q$, 'invalid_visit');
-select pg_temp.expect_error($q$select public.save_visit(current_date - 3, current_date, null, null, gen_random_uuid())$q$, 'invalid_visit');
-select pg_temp.expect_error($q$select public.save_visit(current_date - 3, current_date, null, null, null, gen_random_uuid())$q$, 'visit_not_found');
+select pg_temp.expect_error($q$select public.save_visit(date '1899-12-31', date '1900-01-02')$q$, 'invalid_visit');
+select pg_temp.expect_error($q$select public.save_visit(current_date - 3, current_date, repeat('t', 61))$q$, 'invalid_visit');
+select pg_temp.expect_error($q$select public.save_visit(current_date - 3, current_date, null, repeat('e', 17))$q$, 'invalid_visit');
+select pg_temp.expect_error($q$select public.save_visit(current_date - 3, current_date, null, null, repeat('x', 81))$q$, 'invalid_visit');
+select pg_temp.expect_error($q$select public.save_visit(current_date - 3, current_date, null, null, null, repeat('n', 281))$q$, 'invalid_visit');
+select pg_temp.expect_error($q$select public.save_visit(current_date - 3, current_date, null, null, null, null, gen_random_uuid())$q$, 'visit_not_found');
 
-insert into t_ids select 'ev_visit', (public.save_event('Nos vemos', current_date - 20, 'visit')).id;
-insert into t_ids select 'ev_custom', (public.save_event('Algo', current_date - 20)).id;
-select pg_temp.expect_error($q$select public.save_visit(current_date - 20, current_date - 18, null, null, pg_temp.id('ev_custom'))$q$, 'invalid_visit');
-insert into t_ids select 'v1', (public.save_visit(current_date - 20, current_date - 18, '  Monterrey ', '', pg_temp.id('ev_visit'))).id;
-select pg_temp.assert((select place = 'Monterrey' and note is null and event_id = pg_temp.id('ev_visit') and created_by = pg_temp.u('A')
+insert into t_ids select 'v1', (public.save_visit(current_date - 20, current_date - 18, '  Puente ', ' 🌮 ', '  Monterrey ', '')).id;
+select pg_temp.assert((select title = 'Puente' and emoji = '🌮' and place = 'Monterrey' and note is null and created_by = pg_temp.u('A')
   from public.visits where id = pg_temp.id('v1')), 'visita 1 guardada y limpia');
--- La misma cuenta regresiva no se liga dos veces.
-select pg_temp.expect_error($q$select public.save_visit(current_date - 10, current_date - 9, null, null, pg_temp.id('ev_visit'))$q$, 'invalid_visit');
 -- Traslapes.
 select pg_temp.expect_error($q$select public.save_visit(current_date - 18, current_date - 15)$q$, 'visit_overlap');
 select pg_temp.expect_error($q$select public.save_visit(current_date - 25, current_date - 20)$q$, 'visit_overlap');
 -- Visita en curso (termina en el futuro).
-insert into t_ids select 'v2', (public.save_visit(current_date - 2, current_date + 3, null, 'Aquí andamos')).id;
+insert into t_ids select 'v2', (public.save_visit(current_date - 2, current_date + 3, null, null, null, 'Aquí andamos')).id;
+-- Planeada: empieza en el futuro.
+insert into t_ids select 'v3', (public.save_visit(current_date + 10, current_date + 12, 'Vacaciones y besitos', '💋')).id;
+select pg_temp.expect_error($q$select public.save_visit(current_date + 12, current_date + 14)$q$, 'visit_overlap');
 reset role;
-select pg_temp.assert((select count(*) from pg_temp.queued() e where e ->> 'kind' = 'visit') = 2, 'push visit por cada alta');
+select pg_temp.assert((select count(*) from pg_temp.queued() e where e ->> 'kind' = 'visit') = 3, 'push visit por cada alta');
 select pg_temp.assert((select e #>> '{data,place}' from pg_temp.queued() e where e ->> 'kind' = 'visit' and e #>> '{data,visit_id}' = pg_temp.id('v1')::text) = 'Monterrey', 'push con lugar');
+select pg_temp.assert((select (e #>> '{data,planned}')::boolean = false and e #>> '{data,title}' = 'Puente' and e #>> '{data,emoji}' = '🌮'
+  from pg_temp.queued() e where e ->> 'kind' = 'visit' and e #>> '{data,visit_id}' = pg_temp.id('v1')::text), 'push: pasada con nombre');
+select pg_temp.assert((select (e #>> '{data,planned}')::boolean from pg_temp.queued() e
+  where e ->> 'kind' = 'visit' and e #>> '{data,visit_id}' = pg_temp.id('v3')::text), 'push: planeada');
 
 -- Beto edita (cualquiera de los dos); editar no avisa y puede crecer sin traslaparse consigo misma.
 select pg_temp.as_user('B');
-select pg_temp.assert((select count(*) from public.visits) = 2, 'Beto ve las dos visitas');
-select public.save_visit(current_date - 21, current_date - 18, 'Monterrey', 'Tacos', pg_temp.id('ev_visit'), pg_temp.id('v1'));
-select pg_temp.expect_error($q$select public.save_visit(current_date - 21, current_date - 1, null, null, null, pg_temp.id('v1'))$q$, 'visit_overlap');
+select pg_temp.assert((select count(*) from public.visits) = 3, 'Beto ve las tres visitas');
+select public.save_visit(current_date - 21, current_date - 18, 'Puente', null, 'Monterrey', 'Tacos', pg_temp.id('v1'));
+select pg_temp.expect_error($q$select public.save_visit(current_date - 21, current_date - 1, null, null, null, null, pg_temp.id('v1'))$q$, 'visit_overlap');
 reset role;
-select pg_temp.assert((select count(*) from pg_temp.queued() e where e ->> 'kind' = 'visit') = 2, 'editar no avisa');
-select pg_temp.assert((select start_date = current_date - 21 and note = 'Tacos' from public.visits where id = pg_temp.id('v1')), 'editada');
+select pg_temp.assert((select count(*) from pg_temp.queued() e where e ->> 'kind' = 'visit') = 3, 'editar no avisa');
+select pg_temp.assert((select start_date = current_date - 21 and note = 'Tacos' and emoji is null from public.visits where id = pg_temp.id('v1')), 'editada');
+
+-- Hasta nuevo aviso (end_date null): se encima con todo lo que venga después.
+select pg_temp.as_user('A');
+-- Con una planeada más adelante (v3) no puede quedar abierta.
+select pg_temp.expect_error(format($q$select public.save_visit(current_date - 2, null, null, null, null, null, %L)$q$, pg_temp.id('v2')), 'visit_overlap');
+select public.delete_visit(pg_temp.id('v3'));
+select public.save_visit(current_date - 2, null, null, null, null, 'Aquí andamos', pg_temp.id('v2'));
+select pg_temp.assert((select end_date is null from public.visits where id = pg_temp.id('v2')), 'visita abierta');
+select pg_temp.expect_error($q$select public.save_visit(current_date + 200, current_date + 201)$q$, 'visit_overlap');
+select pg_temp.expect_error($q$select public.save_visit(current_date - 30, null)$q$, 'visit_overlap');
+-- Ya se despidieron: se cierra hoy.
+select public.save_visit(current_date - 2, current_date, null, null, null, 'Aquí andamos', pg_temp.id('v2'));
+delete from t_ids where k = 'v3';
+insert into t_ids select 'v3', (public.save_visit(current_date + 10, current_date + 12, 'Vacaciones y besitos', '💋')).id;
+reset role;
 
 -- Otra pareja no ve ni toca.
 select pg_temp.as_user('C');
 select pg_temp.assert((select count(*) from public.visits) = 0, 'Caro no ve visitas ajenas');
 select pg_temp.expect_error($q$select public.delete_visit(pg_temp.id('v1'))$q$, 'visit_not_found');
-select pg_temp.expect_error($q$select public.save_visit(current_date - 5, current_date - 4, null, null, null, pg_temp.id('v1'))$q$, 'visit_not_found');
-select pg_temp.expect_error($q$select public.save_visit(current_date - 5, current_date - 4, null, null, pg_temp.id('ev_visit'))$q$, 'invalid_visit');
+select pg_temp.expect_error($q$select public.save_visit(current_date - 5, current_date - 4, null, null, null, null, pg_temp.id('v1'))$q$, 'visit_not_found');
 -- Sus fechas no chocan con las de otra pareja.
 select public.save_visit(current_date - 20, current_date - 18);
 reset role;
 
--- Borrar el evento suelta la liga; borrar la visita la quita.
+-- La memoria ya no se liga a mano: ni columna ni función (D159).
+select pg_temp.assert(not exists (select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'memories' and column_name = 'visit_id'), 'sin memories.visit_id');
+select pg_temp.assert(to_regprocedure('public.set_memory_visit(uuid, boolean, date)') is null, 'sin set_memory_visit');
+select pg_temp.assert(not exists (select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'visits' and column_name = 'event_id'), 'sin visits.event_id');
+
 select pg_temp.as_user('A');
-select public.delete_event(pg_temp.id('ev_visit'));
-select pg_temp.assert((select event_id is null from public.visits where id = pg_temp.id('v1')), 'evento borrado: liga en null');
 select public.delete_visit(pg_temp.id('v2'));
 select pg_temp.expect_error($q$select public.delete_visit(pg_temp.id('v2'))$q$, 'visit_not_found');
 reset role;
-
--- =============================================================================
--- 3b) Memorias que también son visitas (set_memory_visit)
--- =============================================================================
-set local role anon;
-select pg_temp.expect_denied($q$select public.set_memory_visit(gen_random_uuid(), true)$q$);
-reset role;
-
--- Las memorias se insertan directo (create_memory exige fotos en Storage).
-insert into public.memories (couple_id, created_by, title, happened_on, place_name)
-values (pg_temp.cid('A'), pg_temp.u('A'), 'Fin de semana en Puebla', current_date - 40, 'Puebla'),
-       (pg_temp.cid('A'), pg_temp.u('A'), 'Sin lugar', current_date - 60, null);
-insert into t_ids select 'm1', id from public.memories where title = 'Fin de semana en Puebla';
-insert into t_ids select 'm2', id from public.memories where title = 'Sin lugar';
-select pg_temp.as_user('A');
-select pg_temp.expect_error($q$select public.set_memory_visit(gen_random_uuid(), true)$q$, 'memory_not_found');
--- Fechas inválidas: fin antes del inicio o más de 365 días.
-select pg_temp.expect_error($q$select public.set_memory_visit(pg_temp.id('m1'), true, current_date - 41)$q$, 'invalid_visit');
-select pg_temp.expect_error($q$select public.set_memory_visit(pg_temp.id('m1'), true, current_date + 400)$q$, 'invalid_visit');
-
--- Marcar: una sola fecha por omisión, lugar = place_name, aviso push y liga en la memoria.
-insert into t_ids select 'mv1', (public.set_memory_visit(pg_temp.id('m1'), true) ->> 'visit_id')::uuid;
-select pg_temp.assert((select v.start_date = current_date - 40 and v.end_date = current_date - 40 and v.place = 'Puebla'
-  and v.created_by = pg_temp.u('A') from public.visits v where v.id = pg_temp.id('mv1')), 'memoria -> visita de un día');
-select pg_temp.assert((select visit_id = pg_temp.id('mv1') from public.memories where id = pg_temp.id('m1')), 'la memoria queda ligada');
-reset role;
-select pg_temp.assert((select count(*) from pg_temp.queued() e where e ->> 'kind' = 'visit') = 3, 'marcar como visita avisa');
-
--- Beto la extiende a un rango: actualiza la misma visita (sin duplicar ni avisar de nuevo).
-select pg_temp.as_user('B');
-select pg_temp.assert((public.set_memory_visit(pg_temp.id('m1'), true, current_date - 38) ->> 'visit_id')::uuid = pg_temp.id('mv1'),
-  'misma visita al repetir');
-select pg_temp.assert((select count(*) = 1 and bool_and(end_date = current_date - 38) from public.visits where place = 'Puebla'), 'rango actualizado');
--- Si el rango choca con otra visita (v1: hace 21..18 días), el error es el de visitas.
-select pg_temp.expect_error($q$select public.set_memory_visit(pg_temp.id('m1'), true, current_date - 19)$q$, 'visit_overlap');
-reset role;
-select pg_temp.assert((select count(*) from pg_temp.queued() e where e ->> 'kind' = 'visit') = 3, 'editar no avisa');
-
--- Sin lugar: place null.
-select pg_temp.as_user('A');
-insert into t_ids select 'mv2', (public.set_memory_visit(pg_temp.id('m2'), true, current_date - 59) ->> 'visit_id')::uuid;
-select pg_temp.assert((select place is null and end_date - start_date = 1 from public.visits where id = pg_temp.id('mv2')), 'visita sin lugar');
-
--- Otra pareja no puede usarla.
-select pg_temp.as_user('C');
-select pg_temp.expect_error($q$select public.set_memory_visit(pg_temp.id('m1'), true)$q$, 'memory_not_found');
-select pg_temp.expect_error($q$select public.set_memory_visit(pg_temp.id('m1'), false)$q$, 'memory_not_found');
-select pg_temp.assert((select count(*) from public.visits where id in (pg_temp.id('mv1'), pg_temp.id('mv2'))) = 0, 'Caro no ve esas visitas');
-reset role;
-select pg_temp.assert((select count(*) from public.visits where id in (pg_temp.id('mv1'), pg_temp.id('mv2'))) = 2, 'siguen intactas');
-
--- Desmarcar: borra la visita y deja visit_id en null (idempotente).
-select pg_temp.as_user('A');
-select pg_temp.assert((public.set_memory_visit(pg_temp.id('m1'), false) ->> 'visit_id') is null, 'desmarcar devuelve null');
-select pg_temp.assert(not exists (select 1 from public.visits where id = pg_temp.id('mv1')), 'la visita se borró');
-select pg_temp.assert((select visit_id is null from public.memories where id = pg_temp.id('m1')), 'visit_id en null');
-select public.set_memory_visit(pg_temp.id('m1'), false);
--- Borrar la visita desde el calendario suelta la liga (on delete set null).
-select public.delete_visit(pg_temp.id('mv2'));
-select pg_temp.assert((select visit_id is null from public.memories where id = pg_temp.id('m2')), 'delete_visit suelta la memoria');
-reset role;
-delete from public.memories where id in (pg_temp.id('m1'), pg_temp.id('m2'));
 
 -- =============================================================================
 -- 4) Estadísticas
@@ -312,6 +272,7 @@ delete from public.memories where id in (pg_temp.id('m1'), pg_temp.id('m2'));
 select pg_temp.as_user('A');
 create temp table t_stats as select public.get_relationship_stats() as s;
 reset role;
+-- Solo cuenta la que ya pasó (v1, 4 días); la planeada (v3) todavía no.
 select pg_temp.assert((select (s #>> '{visits,count}')::int = 1 and (s #>> '{visits,days}')::int = 4 from t_stats), 'stats: visitas');
 select pg_temp.assert((select (s #>> '{questions,answered_me}')::int = 0 and (s #>> '{games,rounds}')::int = 0
   and s #> '{games,avg_pct}' = 'null'::jsonb and s #> '{games,by_game}' = '[]'::jsonb from t_stats), 'stats: vacías');

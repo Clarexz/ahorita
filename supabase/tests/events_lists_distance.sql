@@ -178,7 +178,7 @@ select pg_temp.as_user('A');
 create temp table t_e1 as
   select * from public.save_event('  Aniversario del viaje  ', date '2027-03-10', 'custom', '   ', true, '  ');
 create temp table t_e2 as
-  select * from public.save_event('Ver a Beto', date '2027-02-01', 'visit', ' ✈️ ', false, ' Llega en la tarde ');
+  select * from public.save_event('Ver a Beto', date '2027-02-01', 'custom', ' ✈️ ', false, ' Llega en la tarde ');
 create temp table t_e3 as select * from public.save_event('Por omisión', date '2027-05-05');
 grant select on t_e1, t_e2, t_e3 to authenticated, service_role;
 reset role;
@@ -189,7 +189,7 @@ select pg_temp.assert((select title from t_e1) = 'Aniversario del viaje', 'event
 select pg_temp.assert((select emoji is null and note is null from t_e1), 'evento: emoji y nota vacíos son null');
 select pg_temp.assert((select kind = 'custom' and recurring_yearly and date = date '2027-03-10' from t_e1), 'evento custom anual');
 select pg_temp.assert((select created_by = pg_temp.u('A') and couple_id = (select id from t_couple) from t_e1), 'evento: autora y pareja');
-select pg_temp.assert((select kind = 'visit' and emoji = '✈️' and note = 'Llega en la tarde' and not recurring_yearly from t_e2), 'visita: emoji y nota recortados');
+select pg_temp.assert((select kind = 'custom' and emoji = '✈️' and note = 'Llega en la tarde' and not recurring_yearly from t_e2), 'evento: emoji y nota recortados');
 select pg_temp.assert((select kind = 'custom' and not recurring_yearly and emoji is null from t_e3), 'valores por omisión');
 
 -- Editar con p_id (Beto edita el de Ana).
@@ -202,9 +202,9 @@ select pg_temp.assert((select id from t_e1b) = pg_temp.id('e1'), 'edita el mismo
 select pg_temp.assert((select title = 'Aniv. nuevo' and emoji = '🎉' and note = 'nota' and date = date '2027-03-11' and not recurring_yearly from t_e1b), 'edición aplicada');
 select pg_temp.assert((select created_by from t_e1b) = pg_temp.u('A'), 'editar conserva created_by');
 select pg_temp.assert((select count(*) from public.events where couple_id = (select id from t_couple)) = 3, 'sigue habiendo 3 eventos');
--- Editar un custom a visit y de vuelta.
+-- v0.17 (D159): las visitas viven en `visits`; un evento ya no puede ser 'visit'.
 select pg_temp.as_user('A');
-select pg_temp.assert((select kind from public.save_event('Aniv. nuevo', date '2027-03-11', 'visit', null, false, null, pg_temp.id('e1'))) = 'visit', 'custom pasa a visit');
+select pg_temp.expect_error(format($q$select public.save_event('Aniv. nuevo', date '2027-03-11', 'visit', null, false, null, %L)$q$, pg_temp.id('e1')), 'invalid_event');
 
 -- Validaciones.
 select pg_temp.expect_error($q$select public.save_event('', current_date)$q$, 'invalid_event');
@@ -219,8 +219,8 @@ select pg_temp.expect_error($q$select public.save_event('x', date '1899-12-31')$
 select pg_temp.expect_error($q$select public.save_event('x', date '2201-01-01')$q$, 'invalid_event');
 select public.save_event('x', date '1900-01-01');
 select public.save_event('x', date '2200-12-31');
-select pg_temp.expect_error($q$select public.save_event('x', current_date, 'visit', null, true)$q$, 'invalid_event');
-select pg_temp.expect_error(format($q$select public.save_event('x', current_date, 'visit', null, true, null, %L)$q$, pg_temp.id('e2')), 'invalid_event');
+select pg_temp.expect_error($q$select public.save_event('x', current_date, 'visit')$q$, 'invalid_event');
+select pg_temp.expect_error(format($q$select public.save_event('x', current_date, 'visit', null, false, null, %L)$q$, pg_temp.id('e2')), 'invalid_event');
 select pg_temp.expect_error($q$select public.save_event('x', current_date, 'custom', repeat('e', 17))$q$, 'invalid_event');
 select pg_temp.expect_error($q$select public.save_event('x', current_date, 'custom', null, false, repeat('n', 281))$q$, 'invalid_event');
 select public.save_event('x', current_date, 'custom', repeat('e', 16), false, repeat('n', 280));
