@@ -42,6 +42,8 @@ export default function MemoriesScreen() {
   const withoutPlace = useMemo(() => memories.length - toPoints(memories).length, [memories]);
   const open = (id: string) => router.push({ pathname: '/memory/[id]', params: { id } });
   const create = () => router.push('/memory/edit');
+  const createForVisit = (date: string) =>
+    router.push({ pathname: '/memory/edit', params: { date } });
   // Con la pestaña vacía la única acción es la del `EmptyState`.
   const empty = !isLoading && !isError && memories.length === 0;
 
@@ -124,6 +126,7 @@ export default function MemoriesScreen() {
         // Sin diario visible no hay filas: la lista solo pinta cabecera y pie.
         memories={loaded && mode === 'diary' ? memories : NO_MEMORIES}
         onOpen={open}
+        onAddToVisit={createForVisit}
         header={header}
         footer={footer}
         // En el mapa, jalar hacia abajo mueve el mapa, no refresca.

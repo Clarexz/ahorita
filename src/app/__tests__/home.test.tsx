@@ -60,6 +60,8 @@ jest.mock('@/features/events', () => ({
       today: '2026-10-30',
       isLoading: false,
       featured: null,
+      phase: { phase: 'apart', last: null, daysSince: null },
+      justEnded: null,
       countdowns: mockAnniversary
         ? autoCountdowns({
             anniversary: mockAnniversary,
@@ -114,7 +116,14 @@ jest.mock('@/features/love-languages', () => ({
     '@/features/love-languages/components/HomeLoveLanguagesCard',
   ).HomeLoveLanguagesCard,
 }));
-jest.mock('@/features/memories', () => ({ OnThisDayCard: () => null }));
+jest.mock('@/features/memories', () => ({
+  OnThisDayCard: () => null,
+  useMemories: () => ({ memories: [] }),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(() => Promise.resolve(null)),
+  setItem: jest.fn(() => Promise.resolve()),
+}));
 jest.mock('@/features/updates', () => ({ UpdateNotice: () => null }));
 jest.mock('@/features/questions', () => ({
   PairDoneChip: () => null,
@@ -243,10 +252,12 @@ describe('HomeScreen', () => {
     expect(screen.getByRole('button', { name: '7 días de racha' })).toBeTruthy();
   });
 
-  it('sin cuenta regresiva invita a apuntar la próxima vez', async () => {
+  it('sin visitas invita a planear la próxima', async () => {
     mockAnniversary = null;
     await renderScreen();
-    expect(screen.getByText('¿Cuándo se ven?')).toBeTruthy();
+    expect(screen.getByText('¿Cuándo se vuelven a ver?')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Planear visita' }));
+    expect(mockPush).toHaveBeenCalledWith('/visits/edit');
   });
 
   it('muestra el mood de tu pareja y la story nueva abre el visor', async () => {

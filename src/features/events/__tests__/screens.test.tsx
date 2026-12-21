@@ -52,13 +52,14 @@ const countdown = (extra: Partial<Countdown>): Countdown => ({
 });
 
 const visit = countdown({
-  key: 'event:v',
+  key: 'visit:v',
   kind: 'visit',
   title: 'Nos vemos en Guadalajara',
   emoji: '✈️',
   date: '2026-11-10',
   daysUntil: 10,
-  eventId: 'v',
+  eventId: null,
+  visitId: 'v',
   recurring: false,
 });
 
@@ -121,14 +122,14 @@ describe('Cuentas regresivas', () => {
     expect(screen.getAllByText('✈️ Nos vemos en Guadalajara').length).toBeGreaterThan(0);
     expect(screen.queryByText(/Sale de su aniversario/)).toBeNull();
     await fireEvent.press(screen.getByLabelText(/^✈️ Nos vemos en Guadalajara, faltan 10 días$/));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/events/edit', params: { id: 'v' } });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/visits/edit', params: { id: 'v' } });
   });
 
   it('sin visita: invita a apuntarla', async () => {
     await wrap(<CountdownsScreen />);
     expect(screen.getByText('¿Cuándo se vuelven a ver?')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Apuntar la próxima visita' }));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/events/edit', params: { kind: 'visit' } });
+    expect(mockPush).toHaveBeenCalledWith('/visits/edit');
   });
 
   it('error: permite reintentar', async () => {
@@ -162,10 +163,11 @@ describe('Cuentas regresivas', () => {
 });
 
 describe('EventEditor', () => {
-  it('con ?kind=visit precarga la visita y esconde "se repite"', async () => {
-    await wrap(<EventEditor kind="visit" />);
-    expect(screen.getByText('Apuntar la próxima visita')).toBeTruthy();
-    expect(screen.queryByLabelText('Cada año')).toBeNull();
+  it('ya no ofrece "Es una visita"', async () => {
+    await wrap(<EventEditor />);
+    expect(screen.getByText('Apuntar una fecha')).toBeTruthy();
+    expect(screen.queryByLabelText('Es una visita')).toBeNull();
+    expect(screen.getByLabelText('Cada año')).toBeTruthy();
   });
 
   it('valida el título antes de guardar', async () => {

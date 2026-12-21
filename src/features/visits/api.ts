@@ -6,18 +6,19 @@ export type VisitRow = Database['public']['Tables']['visits']['Row'];
 export type SaveVisitInput = {
   /** Con id se edita; sin id se crea. */
   id?: string;
-  /** 'YYYY-MM-DD' */
+  /** 'YYYY-MM-DD'; puede estar en el futuro (visita planeada, D159). */
   startDate: string;
-  endDate: string;
+  /** 'YYYY-MM-DD'; null = hasta nuevo aviso. */
+  endDate: string | null;
+  title?: string | null;
+  emoji?: string | null;
   place?: string | null;
   note?: string | null;
-  /** Cuenta regresiva de visita a la que corresponde. */
-  eventId?: string | null;
 };
 
 const VISITS_LIMIT = 1000;
 
-/** Todas las visitas de la pareja, de la más reciente a la más antigua. */
+/** Todas las visitas de la pareja (pasadas, en curso y planeadas), de la más reciente a la más antigua. */
 export async function fetchVisits(coupleId: string): Promise<VisitRow[]> {
   const { data, error } = await supabase
     .from('visits')
@@ -33,10 +34,12 @@ export async function fetchVisits(coupleId: string): Promise<VisitRow[]> {
 export async function saveVisit(input: SaveVisitInput): Promise<VisitRow> {
   const { data, error } = await supabase.rpc('save_visit', {
     p_start_date: input.startDate,
-    p_end_date: input.endDate,
+    // Sin fin (hasta nuevo aviso) se omite: el default de la función es null.
+    p_end_date: input.endDate ?? undefined,
+    p_title: input.title || undefined,
+    p_emoji: input.emoji || undefined,
     p_place: input.place || undefined,
     p_note: input.note || undefined,
-    p_event_id: input.eventId || undefined,
     p_id: input.id,
   });
   if (error) throw error;

@@ -3,6 +3,7 @@
 
 import { addDays, daysInMonth, isLeapYear, parseIsoDate } from './dates';
 import { MONTH_NAMES } from './dateParts';
+import { effectiveEnd, visitForDate, type VisitLike } from './visits';
 
 export const MEMORY_TITLE_MAX = 80;
 export const MEMORY_BODY_MAX = 2000;
@@ -306,4 +307,103 @@ export function exifDate(exif: Exif): string | null {
     return `${m[1]}-${m[2]}-${m[3]}`;
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Capítulos: memorias agrupadas por la visita que cubre su fecha (D159)
+// ---------------------------------------------------------------------------
+
+export type ChapterRow<T, V> =
+  | TimelineRow<T>
+  | {
+      kind: 'chapter';
+      key: string;
+      visit: V;
+      /** Memorias de la visita (0 = visita ya empezada sin memorias todavía). */
+      count: number;
+      first: boolean;
+    }
+  | { kind: 'chapterGrid'; key: string; memories: T[] };
+
+/**
+ * Como `timelineRows`, pero las memorias cuya fecha cae en una visita van juntas bajo un
+ * encabezado de capítulo; las demás quedan sueltas en su lugar cronológico (agrupadas por mes).
+ * Todo en orden descendente: cada capítulo se coloca por su último día (las abiertas, hoy). Las
+ * visitas que aún no empiezan no salen; las que ya empezaron y no tienen memorias salen como
+ * capítulo vacío (`count` 0).
+ */
+export function chapterRows<T extends MemoryLike & { id: string }, V extends VisitLike>(
+  memories: T[],
+  visits: readonly V[],
+  today: string,
+  currentYear: number | null,
+): ChapterRow<T, V>[] {
+  const chapterMemories = new Map<string, T[]>();
+  const loose: T[] = [];
+  for (const m of memories) {
+    const v = visitForDate(visits, m.happened_on, today);
+    if (!v) {
+      loose.push(m);
+      continue;
+    }
+    const list = chapterMemories.get(v.id);
+    if (list) list.push(m);
+    else chapterMemories.set(v.id, [m]);
+  }
+
+  type Block = { kind: 'loose'; at: string; memory: T } | { kind: 'chapter'; at: string; visit: V };
+  const blocks: Block[] = loose.map((memory) => ({
+    kind: 'loose',
+    at: memory.happened_on.slice(0, 10),
+    memory,
+  }));
+  for (const visit of visits) {
+    if (visit.start_date.slice(0, 10) > today.slice(0, 10)) continue;
+    blocks.push({ kind: 'chapter', at: effectiveEnd(visit, today), visit });
+  }
+  // Más reciente primero; a igual día, el capítulo antes que las sueltas (estable).
+  blocks.sort((a, b) =>
+    a.at === b.at ? (a.kind === b.kind ? 0 : a.kind === 'chapter' ? -1 : 1) : a.at < b.at ? 1 : -1,
+  );
+
+  const rows: ChapterRow<T, V>[] = [];
+  let run: T[] = [];
+  let runIndex = 0;
+  const flushRun = () => {
+    if (run.length === 0) return;
+    for (const row of timelineRows(run, currentYear)) {
+      rows.push({
+        ...row,
+        key: `r${runIndex}-${row.key}`,
+        ...(row.kind === 'month' ? { first: rows.length === 0 } : {}),
+      } as ChapterRow<T, V>);
+    }
+    runIndex += 1;
+    run = [];
+  };
+  for (const block of blocks) {
+    if (block.kind === 'loose') {
+      run.push(block.memory);
+      continue;
+    }
+    flushRun();
+    const list = [...(chapterMemories.get(block.visit.id) ?? [])].sort(byRecency);
+    rows.push({
+      kind: 'chapter',
+      key: `chapter-${block.visit.id}`,
+      visit: block.visit,
+      count: list.length,
+      first: rows.length === 0,
+    });
+    for (let i = 0; i < list.length; i += 2) {
+      const pair = list.slice(i, i + 2);
+      rows.push({
+        kind: 'chapterGrid',
+        key: `chapter-${block.visit.id}-${pair[0].id}`,
+        memories: pair,
+      });
+    }
+  }
+  flushRun();
+  return rows;
 }

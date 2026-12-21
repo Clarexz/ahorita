@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import {
-  Button,
   Divider,
   EmptyState,
   IconButton,
@@ -15,8 +14,6 @@ import {
 import { daysBetween } from '@/lib/dates';
 import type { Countdown } from '@/lib/events';
 import { pastLabel } from '@/lib/eventsView';
-import { pendingVisitEvents } from '@/lib/visits';
-import { useVisits } from '@/features/visits/hooks';
 import { useTheme } from '@/theme';
 
 import type { EventRow } from '../api';
@@ -44,12 +41,11 @@ export function CountdownsScreen() {
   const router = useRouter();
   const { countdowns, visit, visitWait, past, today, isLoading, isError, refetch, isRefetching } =
     useCountdowns();
-  const { visits } = useVisits();
-  const unlogged = pendingVisitEvents(past, visits, today).length;
 
   const edit = (id: string) => router.push({ pathname: '/events/edit', params: { id } });
   const create = () => router.push('/events/edit');
-  const createVisit = () => router.push({ pathname: '/events/edit', params: { kind: 'visit' } });
+  const createVisit = () => router.push('/visits/edit');
+  const editVisit = (id: string) => router.push({ pathname: '/visits/edit', params: { id } });
 
   let body;
   if (isLoading) {
@@ -71,7 +67,7 @@ export function CountdownsScreen() {
           <NextVisitCard
             countdown={visit}
             wait={visitWait}
-            onPress={() => visit.eventId && edit(visit.eventId)}
+            onPress={() => visit.visitId && editVisit(visit.visitId)}
           />
         ) : (
           <EmptyState
@@ -97,7 +93,13 @@ export function CountdownsScreen() {
                   {i > 0 ? <Divider /> : null}
                   <CountdownRow
                     countdown={c}
-                    onPress={c.eventId ? () => edit(c.eventId as string) : undefined}
+                    onPress={
+                      c.visitId
+                        ? () => editVisit(c.visitId as string)
+                        : c.eventId
+                          ? () => edit(c.eventId as string)
+                          : undefined
+                    }
                   />
                 </View>
               ))}
@@ -110,19 +112,6 @@ export function CountdownsScreen() {
             <Text variant="h3" accessibilityRole="header">
               Ya pasaron
             </Text>
-            {unlogged > 0 ? (
-              <View style={{ alignItems: 'flex-start' }}>
-                <Button
-                  title={
-                    unlogged === 1
-                      ? '¿Ya se vieron? Apunten esa visita'
-                      : `¿Ya se vieron? Apunten ${unlogged} visitas`
-                  }
-                  variant="ghost"
-                  onPress={() => router.push('/visits')}
-                />
-              </View>
-            ) : null}
             <View>
               {past.map((e, i) => (
                 <View key={e.id}>

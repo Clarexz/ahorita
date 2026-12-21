@@ -1,26 +1,27 @@
 import {
   findOverlap,
   maxVisitEnd,
-  memoryVisitAction,
-  memoryVisitEndParam,
-  pendingVisitEvents,
+  justEndedVisit,
   rangesOverlap,
-  validateMemoryVisitEnd,
   validateVisit,
+  visitDraftIssue,
   visitCalendar,
+  visitForDate,
   visitLength,
+  visitPhase,
   visitRangeLabel,
   visitStats,
   visitsHighlight,
+  visitTitle,
   visitYears,
   type VisitLike,
 } from '../visits';
 
-const v = (id: string, start_date: string, end_date: string, event_id?: string): VisitLike => ({
+const v = (id: string, start_date: string, end_date: string | null, title?: string): VisitLike => ({
   id,
   start_date,
   end_date,
-  event_id,
+  title,
 });
 
 describe('visitLength', () => {
@@ -60,20 +61,24 @@ describe('rangesOverlap / findOverlap', () => {
 
 describe('validateVisit', () => {
   const today = '2026-10-31';
+  it('acepta planeadas y hasta nuevo aviso (D159)', () => {
+    expect(validateVisit({ start: '2026-11-01', end: '2026-11-02' })).toBeNull();
+    expect(validateVisit({ start: '2026-11-01', end: null })).toBeNull();
+    expect(validateVisit({ start: null, end: null })).toBe('invalid_visit');
+  });
   it('acepta rangos normales y visitas en curso', () => {
-    expect(validateVisit({ start: '2026-10-12', end: '2026-10-18', today })).toBeNull();
-    expect(validateVisit({ start: today, end: today, today })).toBeNull();
-    expect(validateVisit({ start: '2026-10-30', end: '2026-11-05', today })).toBeNull();
+    expect(validateVisit({ start: '2026-10-12', end: '2026-10-18' })).toBeNull();
+    expect(validateVisit({ start: today, end: today })).toBeNull();
+    expect(validateVisit({ start: '2026-10-30', end: '2026-11-05' })).toBeNull();
   });
   it('rechaza lo inválido', () => {
-    expect(validateVisit({ start: '2026-11-01', end: '2026-11-02', today })).toBe('invalid_visit');
-    expect(validateVisit({ start: '2026-10-18', end: '2026-10-12', today })).toBe('invalid_visit');
-    expect(validateVisit({ start: null, end: '2026-10-12', today })).toBe('invalid_visit');
-    expect(validateVisit({ start: '2026-02-30', end: '2026-03-01', today })).toBe('invalid_visit');
+    expect(validateVisit({ start: '2026-10-18', end: '2026-10-12' })).toBe('invalid_visit');
+    expect(validateVisit({ start: null, end: '2026-10-12' })).toBe('invalid_visit');
+    expect(validateVisit({ start: '2026-02-30', end: '2026-03-01' })).toBe('invalid_visit');
   });
   it('máximo 366 días', () => {
-    expect(validateVisit({ start: '2025-10-31', end: '2026-10-31', today })).toBeNull(); // 366
-    expect(validateVisit({ start: '2025-10-30', end: '2026-10-31', today })).toBe('invalid_visit'); // 367
+    expect(validateVisit({ start: '2025-10-31', end: '2026-10-31' })).toBeNull(); // 366
+    expect(validateVisit({ start: '2025-10-30', end: '2026-10-31' })).toBe('invalid_visit'); // 367
     expect(maxVisitEnd('2025-10-31')).toBe('2026-10-31');
   });
 });
@@ -189,32 +194,6 @@ describe('visitStats', () => {
   });
 });
 
-describe('pendingVisitEvents', () => {
-  const today = '2026-10-31';
-  const ev = (id: string, date: string, kind = 'visit') => ({ id, kind, date, title: id });
-  it('solo visitas pasadas sin visita', () => {
-    const events = [
-      ev('past', '2026-10-12'),
-      ev('future', '2026-11-12'),
-      ev('custom', '2026-10-10', 'custom'),
-      ev('today', today),
-    ];
-    expect(pendingVisitEvents(events, [], today).map((e) => e.id)).toEqual(['today', 'past']);
-  });
-  it('descarta las ligadas y las que caen dentro de una visita', () => {
-    const events = [
-      ev('linked', '2026-09-01'),
-      ev('inside', '2026-10-14'),
-      ev('free', '2026-08-01'),
-    ];
-    const visits = [
-      v('x', '2026-09-01', '2026-09-03', 'linked'),
-      v('y', '2026-10-12', '2026-10-18'),
-    ];
-    expect(pendingVisitEvents(events, visits, today).map((e) => e.id)).toEqual(['free']);
-  });
-});
-
 describe('visitCalendar / visitYears', () => {
   it('marca juntos, hoy y futuro', () => {
     const cal = visitCalendar([v('a', '2026-10-29', '2026-11-02')], 2026, '2026-10-31');
@@ -224,7 +203,9 @@ describe('visitCalendar / visitYears', () => {
     expect(oct.days.filter((d) => d.together).map((d) => d.day)).toEqual([29, 30, 31]);
     expect(oct.days.find((d) => d.today)?.day).toBe(31);
     expect(oct.days.find((d) => d.day === 30)?.future).toBe(false);
-    expect(cal[10]!.days.filter((d) => d.together).map((d) => d.day)).toEqual([1, 2]);
+    // Lo que falta de una visita en curso se marca como planeado, no como juntos.
+    expect(cal[10]!.days.filter((d) => d.together)).toEqual([]);
+    expect(cal[10]!.days.filter((d) => d.planned).map((d) => d.day)).toEqual([1, 2]);
     expect(cal[10]!.days[0]?.future).toBe(true);
   });
   it('febrero bisiesto y desfase de semana (lunes primero)', () => {
@@ -255,31 +236,11 @@ describe('visitRangeLabel', () => {
     expect(visitRangeLabel(v('a', '2026-09-28', '2026-10-02'))).toBe('28 sep – 2 oct 2026');
     expect(visitRangeLabel(v('a', '2026-10-12', '2026-10-12'))).toBe('12 oct 2026');
     expect(visitRangeLabel(v('a', '2026-12-28', '2027-01-03'))).toBe('28 dic 2026 – 3 ene 2027');
+    expect(visitRangeLabel(v('a', '2026-12-18', null))).toBe('Desde el 18 dic 2026');
   });
 });
 
-describe('visitas ligadas a memorias', () => {
-  it('decide la acción de sincronización', () => {
-    expect(memoryVisitAction(true, false)).toBe('set');
-    expect(memoryVisitAction(true, true)).toBe('set');
-    expect(memoryVisitAction(false, true)).toBe('remove');
-    expect(memoryVisitAction(false, false)).toBe('none');
-  });
-
-  it('valida el "Hasta"', () => {
-    expect(validateMemoryVisitEnd({ start: '2026-10-10', end: null })).toBeNull();
-    expect(validateMemoryVisitEnd({ start: '2026-10-10', end: '2026-10-10' })).toBeNull();
-    expect(validateMemoryVisitEnd({ start: '2026-10-10', end: '2026-10-14' })).toBeNull();
-    expect(validateMemoryVisitEnd({ start: '2026-10-10', end: '2026-10-09' })).toBe('before_start');
-    expect(validateMemoryVisitEnd({ start: '2024-01-01', end: '2026-01-01' })).toBe('too_long');
-  });
-
-  it('manda null cuando no hay rango de varios días', () => {
-    expect(memoryVisitEndParam('2026-10-10', null)).toBeNull();
-    expect(memoryVisitEndParam('2026-10-10', '2026-10-10')).toBeNull();
-    expect(memoryVisitEndParam('2026-10-10', '2026-10-12')).toBe('2026-10-12');
-  });
-
+describe('visitsHighlight', () => {
   it('resume las visitas para el bloque de Memorias', () => {
     const base = { count: 0, current: null, daysSinceLast: null, daysTogether: 0 };
     expect(visitsHighlight(base, '2026-10-10')).toBeNull();
@@ -294,5 +255,134 @@ describe('visitas ligadas a memorias', () => {
       value: '12',
       label: 'días sin verse',
     });
+  });
+});
+
+describe('visitas abiertas (hasta nuevo aviso)', () => {
+  const today = '2026-12-21';
+  it('cuentan hasta hoy en estadísticas', () => {
+    const s = visitStats([v('a', '2026-12-18', null)], { start: null, today });
+    expect(s.current?.id).toBe('a');
+    expect(s.daysTogether).toBe(4);
+    expect(s.daysSinceLast).toBe(0);
+  });
+  it('se enciman con todo lo que venga después', () => {
+    expect(
+      rangesOverlap({ start: '2027-05-01', end: '2027-05-02' }, { start: '2026-12-18', end: null }),
+    ).toBe(true);
+    expect(
+      rangesOverlap({ start: '2026-12-01', end: '2026-12-17' }, { start: '2026-12-18', end: null }),
+    ).toBe(false);
+  });
+  it('el calendario marca juntos hasta hoy y nada después', () => {
+    const dec = visitCalendar([v('a', '2026-12-18', null)], 2026, today)[11]!;
+    expect(dec.days.filter((d) => d.together).map((d) => d.day)).toEqual([18, 19, 20, 21]);
+    expect(dec.days.some((d) => d.planned)).toBe(false);
+  });
+  it('visitLength sin fin cuenta hasta hoy', () => {
+    expect(visitLength(v('a', '2026-12-18', null), today)).toBe(4);
+  });
+});
+
+describe('visitCalendar: planeadas', () => {
+  it('los días de una visita futura son planned, no together', () => {
+    const dec = visitCalendar([v('a', '2026-12-28', '2026-12-30')], 2026, '2026-12-21')[11]!;
+    expect(dec.days.filter((d) => d.planned).map((d) => d.day)).toEqual([28, 29, 30]);
+    expect(dec.days.some((d) => d.together)).toBe(false);
+  });
+});
+
+describe('visitPhase', () => {
+  const today = '2026-12-21';
+  it('juntos: día de la visita y cuántos quedan', () => {
+    const p = visitPhase([v('a', '2026-12-19', '2026-12-30', 'Vacaciones')], today);
+    expect(p).toMatchObject({ phase: 'together', day: 3, totalDays: 12, daysLeft: 9 });
+  });
+  it('juntos hasta nuevo aviso: sin total ni días restantes', () => {
+    const p = visitPhase([v('a', '2026-12-19', null)], today);
+    expect(p).toMatchObject({ phase: 'together', day: 3, totalDays: null, daysLeft: null });
+  });
+  it('el último día también es juntos, con 0 restantes', () => {
+    expect(visitPhase([v('a', '2026-12-15', today)], today)).toMatchObject({
+      phase: 'together',
+      daysLeft: 0,
+    });
+  });
+  it('planeada: la más próxima, con la última despedida para medir la espera', () => {
+    const p = visitPhase(
+      [
+        v('old', '2026-11-01', '2026-11-03'),
+        v('far', '2027-03-01', '2027-03-02'),
+        v('next', '2027-01-05', '2027-01-08'),
+      ],
+      today,
+    );
+    expect(p).toMatchObject({ phase: 'planned', daysUntil: 15, lastEnd: '2026-11-03' });
+    expect(p.phase === 'planned' && p.visit.id).toBe('next');
+  });
+  it('separados sin plan: días desde la última; nunca se han visto: null', () => {
+    expect(visitPhase([v('a', '2026-12-10', '2026-12-20')], today)).toMatchObject({
+      phase: 'apart',
+      daysSince: 1,
+    });
+    expect(visitPhase([], today)).toEqual({ phase: 'apart', last: null, daysSince: null });
+  });
+});
+
+describe('justEndedVisit', () => {
+  const today = '2026-12-21';
+  it('la que terminó hace 1 a 3 días', () => {
+    expect(justEndedVisit([v('a', '2026-12-10', '2026-12-20')], today)?.id).toBe('a');
+    expect(justEndedVisit([v('a', '2026-12-10', '2026-12-18')], today)?.id).toBe('a');
+    expect(justEndedVisit([v('a', '2026-12-10', '2026-12-17')], today)).toBeNull();
+  });
+  it('no mientras están juntos ni si nunca terminó', () => {
+    expect(justEndedVisit([v('a', '2026-12-10', today)], today)).toBeNull();
+    expect(justEndedVisit([v('a', '2026-12-10', null)], today)).toBeNull();
+    expect(justEndedVisit([], today)).toBeNull();
+  });
+});
+
+describe('visitForDate / visitTitle', () => {
+  const today = '2026-12-21';
+  it('encuentra la visita que cubre la fecha (abiertas hasta hoy)', () => {
+    const visits = [v('a', '2026-12-01', '2026-12-03'), v('b', '2026-12-18', null)];
+    expect(visitForDate(visits, '2026-12-02', today)?.id).toBe('a');
+    expect(visitForDate(visits, '2026-12-20', today)?.id).toBe('b');
+    expect(visitForDate(visits, '2026-12-10', today)).toBeNull();
+    expect(visitForDate(visits, '2026-12-25', today)).toBeNull();
+  });
+  it('nombre con emoji o respaldo', () => {
+    expect(visitTitle({ title: 'Vacaciones y besitos', emoji: '💋' })).toBe(
+      '💋 Vacaciones y besitos',
+    );
+    expect(visitTitle({ title: '  ', emoji: null })).toBe('Su visita');
+    expect(visitTitle({ title: null, emoji: null }, 'Su próxima visita')).toBe('Su próxima visita');
+  });
+});
+
+describe('visitDraftIssue', () => {
+  const visits = [v('a', '2026-12-01', '2026-12-05'), v('b', '2027-02-01', null)];
+  it('acepta planeadas y abiertas sin choque', () => {
+    expect(visitDraftIssue(visits, { start: '2026-12-20', end: '2026-12-27' })).toBeNull();
+    expect(visitDraftIssue([], { start: '2026-12-20', end: null })).toBeNull();
+  });
+  it('fechas inválidas y rango al revés', () => {
+    expect(visitDraftIssue(visits, { start: '', end: null })).toEqual({
+      field: 'start',
+      code: 'invalid',
+    });
+    expect(visitDraftIssue(visits, { start: '2026-12-20', end: 'x' })?.code).toBe('invalid');
+    expect(visitDraftIssue(visits, { start: '2026-12-20', end: '2026-12-10' })?.code).toBe(
+      'end_before_start',
+    );
+    expect(visitDraftIssue([], { start: '2026-01-01', end: '2027-06-01' })?.code).toBe('too_long');
+  });
+  it('encimada: dice con cuál choca; una abierta choca con todo lo posterior', () => {
+    const a = visitDraftIssue(visits, { start: '2026-12-05', end: '2026-12-08' });
+    expect(a).toMatchObject({ code: 'overlap', clash: { id: 'a' } });
+    const b = visitDraftIssue(visits, { start: '2027-03-01', end: '2027-03-02' });
+    expect(b).toMatchObject({ code: 'overlap', clash: { id: 'b' } });
+    expect(visitDraftIssue(visits, { start: '2027-02-10', end: null }, 'b')).toBeNull();
   });
 });

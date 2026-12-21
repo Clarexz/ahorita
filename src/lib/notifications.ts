@@ -2,7 +2,7 @@
 
 import { parseIsoDate } from './dates';
 
-export type ChannelId = 'actividad' | 'toques' | 'recordatorio';
+export type ChannelId = 'actividad' | 'toques' | 'recordatorio' | 'visitas';
 
 /** Importancia de Android (mismos valores que `AndroidImportance` de expo-notifications). */
 export type ChannelImportance = 'default' | 'high';
@@ -31,6 +31,13 @@ export const CHANNELS: readonly ChannelDef[] = [
     id: 'recordatorio',
     name: 'Recordatorio diario',
     description: 'Un aviso a la hora que elijas si aún no contestas la pregunta de hoy.',
+    importance: 'default',
+  },
+  {
+    id: 'visitas',
+    name: 'Avisos de su visita',
+    description:
+      'La víspera, el primer y el último día de una visita, y la invitación a guardarla.',
     importance: 'default',
   },
 ];
@@ -71,6 +78,8 @@ export function routeForNotification(data: unknown): string | null {
   if (story) return UUID_RE.test(story[2]) ? url : null;
   const game = /^\/(game|drawing)\/([^/?]+)$/.exec(url);
   if (game) return UUID_RE.test(game[2]) ? url : null;
+  const memoryDate = /^\/memory\/edit\?date=(\d{4}-\d{2}-\d{2})$/.exec(url);
+  if (memoryDate) return parseIsoDate(memoryDate[1]) ? url : null;
   const memory = /^\/memory\/([^/?]+)$/.exec(url);
   if (memory) return UUID_RE.test(memory[1]) ? url : null;
   const m = /^\/question\?(id|day)=([^&]+)$/.exec(url);
@@ -93,7 +102,9 @@ export function shouldShowInForeground(data: unknown): boolean {
   const kind = notificationKind(data);
   if (kind === null) return true;
   // 'widget' es un push de datos (solo refresca los widgets): nunca banner.
-  return !['widget', 'answer', 'comment', 'mood', 'nudge', 'reminder'].includes(kind);
+  return !['widget', 'answer', 'comment', 'mood', 'nudge', 'reminder', 'visit_reminder'].includes(
+    kind,
+  );
 }
 
 // ---------------------------------------------------------------------------

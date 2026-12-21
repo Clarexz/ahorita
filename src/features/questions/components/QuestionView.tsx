@@ -26,7 +26,6 @@ import type { AudioDraft } from '@/lib/audio';
 import { errorMessage } from '@/lib/errors';
 import { nudgeCountText } from '@/lib/nudges';
 import { haptic } from '@/lib/haptics';
-import { keyboardLift } from '@/lib/keyboardReveal';
 import { sameChoice } from '@/lib/questionCopy';
 import { answerDisplay } from '@/lib/questionsView';
 import {
@@ -269,9 +268,12 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
   // `Screen` (`spacing.xl`, `/question` no usa `floating`): eso no hace falta subirlo.
   const keyboard = useReanimatedKeyboardAnimation();
   const below = insets.bottom + spacing.xl;
-  const liftStyle = useAnimatedStyle(() => ({
-    paddingBottom: keyboardLift(-keyboard.height.value, below, spacing.sm),
-  }));
+  const air = spacing.sm;
+  // Worklet: solo aritmética y Math en línea (llamar funciones de JS cierra el APK, D144).
+  const liftStyle = useAnimatedStyle(() => {
+    const kb = -keyboard.height.value;
+    return { paddingBottom: kb > 0 ? Math.max(0, kb - below + air) : 0 };
+  });
 
   return (
     // Se sube con la altura del teclado menos lo que ya hay abajo, sin medir posiciones en la

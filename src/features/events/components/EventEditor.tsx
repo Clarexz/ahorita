@@ -33,8 +33,6 @@ import { useDeleteEvent, useEvents, useSaveEvent } from '../hooks';
 type Props = {
   /** Con id se edita; sin id se crea. */
   id?: string;
-  /** Precarga "Es una visita" al crear. */
-  kind?: string;
 };
 
 function ToggleRow({
@@ -71,8 +69,8 @@ function ToggleRow({
   );
 }
 
-/** Pantalla `/events/edit`: crear, o editar con `?id=`; `?kind=visit` precarga una visita. */
-export function EventEditor({ id, kind }: Props) {
+/** Pantalla `/events/edit`: crear, o editar con `?id=`. Las visitas se apuntan en `/visits/edit` (D159). */
+export function EventEditor({ id }: Props) {
   const editing = !!id;
   const { spacing } = useTheme();
   const router = useRouter();
@@ -85,7 +83,6 @@ export function EventEditor({ id, kind }: Props) {
   const [title, setTitle] = useState('');
   const [emoji, setEmoji] = useState('');
   const [note, setNote] = useState('');
-  const [isVisit, setIsVisit] = useState(kind === 'visit');
   const [yearly, setYearly] = useState(false);
   const [date, setDate] = useState<DateParts>(() => isoDateToParts(today));
   const [loadedId, setLoadedId] = useState<string | null>(null);
@@ -102,8 +99,7 @@ export function EventEditor({ id, kind }: Props) {
     setTitle(loaded.title);
     setEmoji(loaded.emoji ?? '');
     setNote(loaded.note ?? '');
-    setIsVisit(loaded.kind === 'visit');
-    setYearly(loaded.kind !== 'visit' && loaded.recurring_yearly);
+    setYearly(loaded.recurring_yearly);
     setDate(isoDateToParts(loaded.date));
   }
 
@@ -129,9 +125,9 @@ export function EventEditor({ id, kind }: Props) {
         id,
         title: title.trim(),
         date: parsedDate.value,
-        kind: isVisit ? 'visit' : 'custom',
+        kind: 'custom',
         emoji: emoji.trim() || null,
-        recurringYearly: !isVisit && yearly,
+        recurringYearly: yearly,
         note: note.trim() || null,
       },
       {
@@ -185,13 +181,7 @@ export function EventEditor({ id, kind }: Props) {
     );
   }
 
-  const heading = editing
-    ? isVisit
-      ? 'Editar la visita'
-      : 'Editar la fecha'
-    : isVisit
-      ? 'Apuntar la próxima visita'
-      : 'Apuntar una fecha';
+  const heading = editing ? 'Editar la fecha' : 'Apuntar una fecha';
 
   return (
     <View style={{ flex: 1 }}>
@@ -205,7 +195,7 @@ export function EventEditor({ id, kind }: Props) {
               value={title}
               onChangeText={setTitle}
               maxLength={EVENT_TITLE_MAX}
-              placeholder={isVisit ? 'Nos vemos en Guadalajara' : 'Nuestro concierto'}
+              placeholder="Nuestro concierto"
               error={messages.title}
               editable={!busy}
             />
@@ -224,31 +214,21 @@ export function EventEditor({ id, kind }: Props) {
             editable={!busy}
           />
 
-          <ToggleRow
-            label="Es una visita"
-            hint="La próxima vez que se ven. Sale destacada arriba, en Inicio y en el widget."
-            value={isVisit}
-            onValueChange={setIsVisit}
-            disabled={busy}
-          />
-
           <DateField
-            label={isVisit ? '¿Cuándo se ven?' : '¿Cuándo es?'}
+            label="¿Cuándo es?"
             value={date}
             onChange={setDate}
             error={messages.date}
             disabled={busy}
           />
 
-          {isVisit ? null : (
-            <ToggleRow
-              label="Cada año"
-              hint="Para cumpleaños, aniversarios y fechas que vuelven."
-              value={yearly}
-              onValueChange={setYearly}
-              disabled={busy}
-            />
-          )}
+          <ToggleRow
+            label="Cada año"
+            hint="Para cumpleaños, aniversarios y fechas que vuelven."
+            value={yearly}
+            onValueChange={setYearly}
+            disabled={busy}
+          />
 
           <View style={{ gap: spacing.xs }}>
             <Input

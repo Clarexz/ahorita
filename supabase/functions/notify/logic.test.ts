@@ -209,6 +209,23 @@ describe('buildNotification', () => {
     expect(min?.visible).toBe(true);
     expect(min?.data.url).toBe('/visits');
   });
+  it('visit planeada y abierta: usa el nombre y no truena con end_date null', () => {
+    const n = buildNotification(
+      ev('visit', {
+        visit_id: 'v1',
+        start_date: '2026-12-18',
+        end_date: null,
+        place: null,
+        title: 'Vacaciones y besitos',
+        emoji: '💋',
+        planned: true,
+      }),
+    );
+    expect(n?.data.url).toBe('/visits');
+    expect(n?.body).toContain('💋 Vacaciones y besitos, desde el 18 de diciembre.');
+    expect(Array.from(n?.title ?? '').length).toBeLessThanOrEqual(40);
+    expect(Array.from(n?.body ?? '').length).toBeLessThanOrEqual(120);
+  });
   it('drawing: apagado no manda nada; ruta y palabra solo en solved/gave_up', () => {
     expect(buildNotification(ev('drawing', { drawing_id: 'd1' }, { games: false }))).toBeNull();
     const r = buildNotification(ev('drawing', { drawing_id: 'd1', event: 'ready' }));

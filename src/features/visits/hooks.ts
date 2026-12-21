@@ -36,7 +36,7 @@ export function useVisits() {
 
 function invalidateVisits(qc: QueryClient) {
   void qc.invalidateQueries({ queryKey: visitKeys.all });
-  // Una visita ligada cambia qué cuentas regresivas siguen pendientes.
+  // Las cuentas regresivas incluyen las visitas planeadas.
   void qc.invalidateQueries({ queryKey: ['events'] });
 }
 

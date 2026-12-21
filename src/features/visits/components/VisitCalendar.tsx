@@ -36,8 +36,8 @@ function TogetherDot({ size, left, right }: { size: number; left: string; right:
 
 /**
  * El año en 12 meses de días en círculos (semana que empieza en lunes). Día juntos = círculo con
- * las dos frutas; separados = círculo vacío en `surface2`; hoy lleva un aro de `ink`; los días que
- * todavía no llegan, solo un contorno tenue.
+ * las dos frutas; separados = círculo vacío en `surface2`; hoy lleva un aro de `ink`; los días de una
+ * visita planeada, un aro de tu fruta; los demás que no llegan, un contorno tenue.
  */
 export function VisitCalendar({ visits, year, today }: Props) {
   const { colors, spacing, fruit } = useTheme();
@@ -47,71 +47,102 @@ export function VisitCalendar({ visits, year, today }: Props) {
   const pitch = Math.floor(monthWidth / 7);
   const cell = Math.max(10, pitch - 6);
   const together = months.reduce((n, m) => n + m.days.filter((d) => d.together).length, 0);
+  const planned = months.reduce((n, m) => n + m.days.filter((d) => d.planned).length, 0);
   const meHex = fruit.me.hex;
   const partnerHex = (fruit.partner ?? fruit.me).hex;
 
   return (
-    <View
-      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
-      accessible
-      accessibilityLabel={`Calendario de ${year}: ${together} ${together === 1 ? 'día' : 'días'} juntos`}
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        columnGap: BLOCK_GAP,
-        rowGap: spacing.xl,
-      }}
-    >
-      {months.map((m) => (
-        <View key={m.month} style={{ width: pitch * 7, gap: spacing.sm }}>
-          <Text variant="label" tone="muted">
-            {m.label}
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-            {Array.from({ length: m.offset }, (_, i) => (
-              <View key={`b${i}`} style={{ width: pitch, height: pitch }} />
-            ))}
-            {m.days.map((d) => (
-              <View
-                key={d.iso}
-                style={{
-                  width: pitch,
-                  height: pitch,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
+    <View style={{ gap: spacing.lg }}>
+      <View
+        onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+        accessible
+        accessibilityLabel={`Calendario de ${year}: ${together} ${together === 1 ? 'día' : 'días'} juntos${planned > 0 ? `, ${planned} ${planned === 1 ? 'día planeado' : 'días planeados'}` : ''}`}
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          columnGap: BLOCK_GAP,
+          rowGap: spacing.xl,
+        }}
+      >
+        {months.map((m) => (
+          <View key={m.month} style={{ width: pitch * 7, gap: spacing.sm }}>
+            <Text variant="label" tone="muted">
+              {m.label}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {Array.from({ length: m.offset }, (_, i) => (
+                <View key={`b${i}`} style={{ width: pitch, height: pitch }} />
+              ))}
+              {m.days.map((d) => (
                 <View
+                  key={d.iso}
                   style={{
-                    width: cell + 4,
-                    height: cell + 4,
-                    borderRadius: (cell + 4) / 2,
+                    width: pitch,
+                    height: pitch,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    borderWidth: d.today ? 2 : 0,
-                    borderColor: colors.ink,
                   }}
                 >
-                  {d.together ? (
-                    <TogetherDot size={cell} left={meHex} right={partnerHex} />
-                  ) : (
-                    <View
-                      style={{
-                        width: cell,
-                        height: cell,
-                        borderRadius: cell / 2,
-                        backgroundColor: d.future ? 'transparent' : colors.surface2,
-                        borderWidth: d.future ? 1 : 0,
-                        borderColor: colors.line,
-                      }}
-                    />
-                  )}
+                  <View
+                    style={{
+                      width: cell + 4,
+                      height: cell + 4,
+                      borderRadius: (cell + 4) / 2,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderWidth: d.today ? 2 : 0,
+                      borderColor: colors.ink,
+                    }}
+                  >
+                    {d.together ? (
+                      <TogetherDot size={cell} left={meHex} right={partnerHex} />
+                    ) : d.planned ? (
+                      <View
+                        style={{
+                          width: cell,
+                          height: cell,
+                          borderRadius: cell / 2,
+                          borderWidth: 2,
+                          borderColor: meHex,
+                        }}
+                      />
+                    ) : (
+                      <View
+                        style={{
+                          width: cell,
+                          height: cell,
+                          borderRadius: cell / 2,
+                          backgroundColor: d.future ? 'transparent' : colors.surface2,
+                          borderWidth: d.future ? 1 : 0,
+                          borderColor: colors.line,
+                        }}
+                      />
+                    )}
+                  </View>
                 </View>
-              </View>
-            ))}
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
+      {planned > 0 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+            <TogetherDot size={12} left={meHex} right={partnerHex} />
+            <Text variant="note" tone="muted">
+              Juntos
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+            <View
+              style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: meHex }}
+            />
+            <Text variant="note" tone="muted">
+              Planeados
+            </Text>
           </View>
         </View>
-      ))}
+      ) : null}
     </View>
   );
 }

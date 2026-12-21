@@ -1,4 +1,4 @@
-import { keyboardLift, revealScrollOffset } from '../keyboardReveal';
+import { revealScrollOffset } from '../keyboardReveal';
 
 describe('revealScrollOffset', () => {
   it('no mueve nada si el campo ya se ve', () => {
@@ -35,19 +35,5 @@ describe('revealScrollOffset', () => {
 
   it('sin altura visible no hace nada', () => {
     expect(revealScrollOffset({ top: 0, bottom: 10, scrollY: 0, viewport: 0 })).toBeNull();
-  });
-});
-
-describe('keyboardLift', () => {
-  it('con el teclado cerrado no sube nada', () => {
-    expect(keyboardLift(0, 72, 8)).toBe(0);
-  });
-
-  it('sube lo que tapa el teclado menos lo que ya hay abajo, más el aire', () => {
-    expect(keyboardLift(320, 72, 8)).toBe(256);
-  });
-
-  it('nunca baja de cero aunque el teclado sea más chico que el espacio de abajo', () => {
-    expect(keyboardLift(40, 72, 8)).toBe(0);
   });
 });

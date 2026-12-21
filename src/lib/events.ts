@@ -1,9 +1,10 @@
 /**
  * Lógica pura de las cuentas regresivas (Fase 8).
  *
- * Hay dos fuentes: los **automáticos** (aniversario, mesario, hitos de días y cumpleaños), que
- * se derivan de la pareja y los perfiles sin guardarse en la BD, y los **eventos** de la tabla
- * `events` (fechas propias y visitas). Todo se calcula contra "hoy" en la zona de la pareja.
+ * Hay tres fuentes: los **automáticos** (aniversario, mesario, hitos de días y cumpleaños), que
+ * se derivan de la pareja y los perfiles sin guardarse en la BD, los **eventos** de la tabla
+ * `events` (fechas especiales) y, desde la v0.17 (D159), las **visitas planeadas** de `visits`.
+ * Todo se calcula contra "hoy" en la zona de la pareja.
  */
 import {
   addMonths,
@@ -14,7 +15,9 @@ import {
   type IsoDate,
 } from './dates';
 import { milestoneLabel } from './home';
+import type { VisitLike } from './visits';
 
+/** 'visit' ya no se guarda en `events` (D159); se conserva para el snapshot viejo de los widgets. */
 export type EventKind = 'custom' | 'visit';
 
 /** Lo mínimo de una fila de `events` que necesita la lógica (también va en el snapshot). */
@@ -30,7 +33,7 @@ export type EventInput = {
 export type CountdownKind = 'anniversary' | 'monthiversary' | 'days' | 'birthday' | EventKind;
 
 export type Countdown = {
-  /** Estable: `event:<id>`, `auto:<kind>` o `birthday:me|partner`. */
+  /** Estable: `event:<id>`, `visit:<id>`, `auto:<kind>` o `birthday:me|partner`. */
   key: string;
   kind: CountdownKind;
   title: string;
@@ -38,8 +41,10 @@ export type Countdown = {
   /** Próxima fecha (>= hoy). */
   date: IsoDate;
   daysUntil: number;
-  /** Id de la fila de `events` (solo custom/visit). */
+  /** Id de la fila de `events` (solo custom). */
   eventId: string | null;
+  /** Id de la fila de `visits` (solo visitas planeadas). */
+  visitId?: string | null;
   recurring: boolean;
 };
 
@@ -50,6 +55,8 @@ export type CountdownInput = {
   me: CountdownPerson | null;
   partner: CountdownPerson | null;
   events: readonly EventInput[];
+  /** Visitas de la pareja; solo cuentan las planeadas (empiezan después de hoy). */
+  visits?: readonly VisitLike[];
   today: IsoDate;
 };
 
@@ -104,7 +111,9 @@ function sortCountdowns(items: Countdown[]): Countdown[] {
 export function eventCountdowns(events: readonly EventInput[], today: IsoDate): Countdown[] {
   const out: Countdown[] = [];
   for (const e of events) {
-    const date = nextOccurrence(e.date, e.kind !== 'visit' && e.recurring_yearly, today);
+    // Las visitas viven en `visits` desde la v0.17 (D159).
+    if (e.kind === 'visit') continue;
+    const date = nextOccurrence(e.date, e.recurring_yearly, today);
     if (!date) continue;
     out.push({
       key: `event:${e.id}`,
@@ -114,7 +123,31 @@ export function eventCountdowns(events: readonly EventInput[], today: IsoDate): 
       date,
       daysUntil: daysBetween(today, date),
       eventId: e.id,
-      recurring: e.kind !== 'visit' && e.recurring_yearly,
+      recurring: e.recurring_yearly,
+    });
+  }
+  return sortCountdowns(out);
+}
+
+/** Respaldo del nombre de una visita planeada sin nombre. */
+export const NEXT_VISIT_FALLBACK = 'Su próxima visita';
+
+/** Cuentas regresivas de las visitas planeadas (empiezan después de hoy), la más próxima primero. */
+export function visitCountdowns(visits: readonly VisitLike[], today: IsoDate): Countdown[] {
+  const out: Countdown[] = [];
+  for (const v of visits) {
+    const start = v.start_date.slice(0, 10);
+    if (!parseIsoDate(start) || start <= today) continue;
+    out.push({
+      key: `visit:${v.id}`,
+      kind: 'visit',
+      title: v.title?.trim() || NEXT_VISIT_FALLBACK,
+      emoji: v.emoji?.trim() || null,
+      date: start,
+      daysUntil: daysBetween(today, start),
+      eventId: null,
+      visitId: v.id,
+      recurring: false,
     });
   }
   return sortCountdowns(out);
@@ -124,7 +157,7 @@ export function eventCountdowns(events: readonly EventInput[], today: IsoDate): 
  * Automáticos: el próximo hito de cada tipo de la relación (o "Empieza su historia" si el
  * aniversario aún no llega) y los cumpleaños de los dos.
  */
-export function autoCountdowns(input: Omit<CountdownInput, 'events'>): Countdown[] {
+export function autoCountdowns(input: Omit<CountdownInput, 'events' | 'visits'>): Countdown[] {
   const { anniversary, today } = input;
   const out: Countdown[] = [];
   const auto = (kind: CountdownKind, title: string, date: IsoDate): Countdown => ({
@@ -160,32 +193,31 @@ export function autoCountdowns(input: Omit<CountdownInput, 'events'>): Countdown
   return sortCountdowns(out);
 }
 
-/** Todas las cuentas regresivas (automáticas + eventos), de la más próxima a la más lejana. */
+/** Todas las cuentas regresivas (automáticas, eventos y visitas), de la más próxima a la más lejana. */
 export function buildCountdowns(input: CountdownInput): Countdown[] {
-  return sortCountdowns([...autoCountdowns(input), ...eventCountdowns(input.events, input.today)]);
+  return sortCountdowns([
+    ...autoCountdowns(input),
+    ...eventCountdowns(input.events, input.today),
+    ...visitCountdowns(input.visits ?? [], input.today),
+  ]);
 }
 
-/** "La próxima vez que nos vemos": la visita futura más cercana (hoy cuenta), o null. */
-export function nextVisit(events: readonly EventInput[], today: IsoDate): Countdown | null {
-  return (
-    eventCountdowns(
-      events.filter((e) => e.kind === 'visit'),
-      today,
-    )[0] ?? null
-  );
+/** "La próxima vez que se ven": la visita planeada más cercana, o null. */
+export function nextVisit(visits: readonly VisitLike[], today: IsoDate): Countdown | null {
+  return visitCountdowns(visits, today)[0] ?? null;
 }
 
 /**
- * Lo que muestra el widget de cuenta regresiva y la tarjeta de Inicio: la próxima visita si hay
- * (es relación a distancia, D4), si no la cuenta regresiva más próxima.
+ * Lo que muestra el widget de cuenta regresiva: la próxima visita si hay (es relación a
+ * distancia, D4), si no la cuenta regresiva más próxima.
  */
 export function featuredCountdown(input: CountdownInput): Countdown | null {
-  return nextVisit(input.events, input.today) ?? buildCountdowns(input)[0] ?? null;
+  return nextVisit(input.visits ?? [], input.today) ?? buildCountdowns(input)[0] ?? null;
 }
 
 /** Eventos sin recurrencia que ya pasaron, del más reciente al más viejo. */
 export function pastEvents<T extends EventInput>(events: readonly T[], today: IsoDate): T[] {
   return events
-    .filter((e) => !(e.kind !== 'visit' && e.recurring_yearly) && e.date.slice(0, 10) < today)
+    .filter((e) => e.kind !== 'visit' && !e.recurring_yearly && e.date.slice(0, 10) < today)
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }

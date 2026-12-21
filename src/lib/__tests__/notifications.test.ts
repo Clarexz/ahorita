@@ -14,8 +14,8 @@ import {
 const UUID = '3f2b8c1e-5a4d-4e6f-9b0a-1c2d3e4f5a6b';
 
 describe('CHANNELS', () => {
-  it('define los tres canales del servidor y el recordatorio', () => {
-    expect(CHANNELS.map((c) => c.id)).toEqual(['actividad', 'toques', 'recordatorio']);
+  it('define los canales del servidor, el recordatorio y los avisos de visita', () => {
+    expect(CHANNELS.map((c) => c.id)).toEqual(['actividad', 'toques', 'recordatorio', 'visitas']);
     expect(CHANNELS.find((c) => c.id === 'toques')?.importance).toBe('high');
   });
 });
@@ -33,6 +33,7 @@ describe('routeForNotification', () => {
     `/story/view?user=${UUID}`,
     `/story/view?story=${UUID}`,
     `/memory/${UUID}`,
+    '/memory/edit?date=2026-12-25',
     `/game/${UUID}`,
     `/drawing/${UUID}`,
   ])('acepta %s', (url) => {
@@ -53,6 +54,9 @@ describe('routeForNotification', () => {
     '/story/view',
     '/memory/123',
     '/memory',
+    '/memory/edit?date=2026-02-31',
+    '/memory/edit?date=hoy',
+    '/memory/edit?date=2026-12-25&x=1',
     '/game',
     '/game/123',
     '/drawing/123',

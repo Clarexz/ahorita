@@ -1197,6 +1197,26 @@ teclado). Rama `claude/blissful-brahmagupta-6uqkvf`.
 
 ---
 
+### v0.17 — Visitas de principio a fin, teclado y recordatorio honesto
+
+Notas del usuario en Notion (página "V0.17.0", 2026-12-21) y en el chat. Rama
+`claude/sweet-faraday-eu8ltx`.
+
+**Tareas:**
+1. **Composer de comentarios tapado por el teclado, otra vez** (D157): fuera el
+   `KeyboardAvoidingView`; la pregunta sube con `useReanimatedKeyboardAnimation` y
+   sube `teclado − (safe area + padding) + aire`, sin medir la ventana. ✅
+2. **Recordatorio diario que decía "ya contestó" sin saberlo** (D158). ✅
+3. **Visitas de principio a fin** (D159): visitas planeadas con nombre, emoji y "hasta nuevo aviso";
+   eventos de visita migrados; tarjeta de Inicio por fase (juntos / próxima visita / sin plan) con el
+   nombre de la visita; invitación a guardar la memoria al terminar.
+4. **Memorias sin "¿es visita?"** (D159): se agrupan solas en la visita que cubre su fecha.
+5. **Avisos locales de la visita** (D159): víspera, primer día, último día y "¿Cómo les fue?".
+
+**Entregable APK:** `v0.17.0` (requiere deploy: migración `20261221000000_visit_plans` + `notify`).
+
+---
+
 ## 10. Estado del proyecto
 
 | Fase | Estado | PR | Notas |
@@ -1228,6 +1248,7 @@ teclado). Rama `claude/blissful-brahmagupta-6uqkvf`.
 | Ajustes v0.15 (frutas, filtros, Lo que viene) | ✅ Desplegada y mergeada (v0.15.0) | #32 | D149–D151. PR mergeado a `main` a pedido del usuario (2026-11-23); falta probar el APK en el celular (`docs/releases/v0.15.0.md`). Servidor desplegado el 2026-11-23 (`efe79c2`, 23 migraciones). Botón flotante al cambiar de fruta, solo se bloquea la fruta elegida (migración `20261123000000_fruit_clash_same_only`), nombres centrados, Todas/Sin contestar/Contestadas en cada categoría y fuera las notas de relleno en Lo que viene. Rama `ajustes-v0.15`. |
 | v0.15.1 (mensaje de tu pareja) | ✅ Mergeada (v0.15.1) | #33 | D152–D153. Trabajo nombrado por versión desde aquí. Widget de mensaje solo con el mensaje, letra 15 en dos renglones a la izquierda y burbuja más alta. Sin cambios de servidor. Mergeada a `main` a pedido del usuario (2026-11-23) junto con el commit suelto de docs de `ccr-5af92be8-3g2xkm` (v0.14.5 mergeada). APK **v0.15.1** publicado el 2026-11-23 desde `main` (corrida #42, 16 min; primer release con título por versión). Notas en `docs/releases/v0.15.1.md`; falta probar en el celular. |
 | v0.16 (toques sin límite, teclado) | ✅ Desplegada y mergeada (v0.16.0) | #35 | D155–D156. Composer de comentarios sobre el teclado (`automaticOffset`) y toques sin tope, contados por pregunta ("Ya le mandaste X toques"). Servidor desplegado el 2026-11-26 (`097bbf7`, migración `20261125000000_question_nudges` + `notify`, 24 registradas; respaldo previo `pre-deploy-app-parejas-20261126-000225.dump`, smoke test OK). APK **v0.16.0** publicado el 2026-11-26 (corrida #43, 23 min); PR #35 mergeado a `main` a pedido del usuario (2026-11-27); falta probar en el celular. Notas en `docs/releases/v0.16.0.md`. Rama `claude/blissful-brahmagupta-6uqkvf`. Todo lo hizo la sesión principal (sin agentes: cambio chico y acoplado). |
+| v0.17 (visitas de principio a fin, teclado, recordatorio) | 🚧 En curso | — | D157–D159. Composer sobre el teclado sin medir la ventana, recordatorio diario que no inventa, visitas planeadas con nombre/emoji/hasta nuevo aviso (migración `20261221000000_visit_plans`, probada contra `supabase/postgres` local), tarjeta de Inicio por fase, memorias agrupadas por visita y avisos locales de la visita. Rama `claude/sweet-faraday-eu8ltx`. Orquestó la sesión principal (migración, lógica pura, capa de datos, docs); `disenador-ui` ×3 (Inicio y cuentas regresivas, pantallas de visitas, Memorias) e `implementador` (widget, avisos locales, push `notify`). |
 
 ### 10.1 Camino a la v1.0.0
 

@@ -10,6 +10,7 @@ import { useSession } from '@/features/auth';
 import { useCouple } from '@/features/couple';
 import { questionKeys, useDailyQuestion } from '@/features/questions';
 import { storyKeys } from '@/features/stories';
+import { useVisits } from '@/features/visits';
 import {
   DEFAULT_PREFS,
   notificationKind,
@@ -32,7 +33,9 @@ import {
   onTokenChange,
   requestPermission,
   syncReminders,
+  syncVisitReminders,
   cancelReminders,
+  cancelVisitReminders,
   isPushSupported,
   type PushPermission,
   type PushStatus,
@@ -226,6 +229,7 @@ export function NotificationsBridge(): null {
   const coupleId = couple?.id ?? null;
   const { prefs } = useNotificationPrefs();
   const { card, isLoading: cardLoading, day } = useDailyQuestion();
+  const { visits, isLoading: visitsLoading, isError: visitsError } = useVisits();
   const status = usePermissionStore((s) => s.status);
   const [activeTick, setActiveTick] = useState(0);
 
@@ -305,6 +309,24 @@ export function NotificationsBridge(): null {
     waitingForCard,
     activeTick,
   ]);
+
+  // Avisos de la visita (víspera, primer y último día, y "¿cómo les fue?"). Se cancelan y se
+  // vuelven a agendar cuando cambian las visitas; solo con permiso y "Memorias y visitas" activo.
+  // Mientras las visitas no cargan no se toca lo ya agendado.
+  const visitsKey = JSON.stringify(
+    visits.map((v) => [v.id, v.start_date, v.end_date, v.title, v.emoji]),
+  );
+  const visitsPending = !!coupleId && (visitsLoading || visitsError);
+  useEffect(() => {
+    if (!isPushSupported || visitsPending) return;
+    if (status !== 'granted' || !prefs.memories) {
+      if (status !== 'undetermined') void cancelVisitReminders();
+      return;
+    }
+    void syncVisitReminders({ visits });
+    // `visitsKey` resume el contenido de `visits`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, prefs.memories, visitsKey, visitsPending, day, activeTick]);
 
   return null;
 }

@@ -65,7 +65,6 @@ const memory = (id: string, title: string, extra: Partial<Memory> = {}): Memory 
   lat: null,
   lng: null,
   place_name: null,
-  visit_id: null,
   created_at: '2026-08-15T10:00:00Z',
   updated_at: '2026-08-15T10:00:00Z',
   photos: [
@@ -98,8 +97,14 @@ let mockOne = {
   refetch: jest.fn(),
 };
 const mockSave = jest.fn();
-const mockSetVisit = jest.fn();
-let mockVisits: { id: string; start_date: string; end_date: string }[] = [];
+let mockVisits: {
+  id: string;
+  start_date: string;
+  end_date: string | null;
+  title?: string | null;
+  emoji?: string | null;
+  place?: string | null;
+}[] = [];
 jest.mock('@/features/visits', () => {
   const { Text: T } = jest.requireActual('react-native');
   return {
@@ -114,7 +119,6 @@ jest.mock('../hooks', () => ({
   useMemory: () => mockOne,
   useMemoryPhotoUrls: () => ({ urls: {}, isLoading: false, isError: false }),
   useSaveMemory: () => ({ mutate: mockSave, isPending: false }),
-  useSetMemoryVisit: () => ({ mutate: mockSetVisit, isPending: false }),
   useDeleteMemory: () => ({ mutate: mockRemove }),
   useSaveMemoryPhoto: () => ({ mutate: mockDownload, isPending: false }),
   useOnThisDay: () => ({ items: [], isLoading: false }),
@@ -158,10 +162,33 @@ describe('pestaña Memorias', () => {
     expect(screen.getByText('Resumen de visitas')).toBeTruthy();
   });
 
-  it('marca discretamente las memorias que son visita', async () => {
-    mockList.memories = [memory('m1', 'Atardecer en Mazunte', { visit_id: 'v1' })];
+  it('agrupa en capítulo las memorias que caen en una visita', async () => {
+    mockList.memories = [memory('m1', 'Atardecer en Mazunte')];
+    mockVisits = [
+      {
+        id: 'v1',
+        start_date: '2026-08-10',
+        end_date: '2026-08-20',
+        title: 'Vacaciones y besitos',
+        emoji: '💋',
+        place: 'Oaxaca',
+      },
+    ];
     await wrap(<MemoriesScreen />);
-    expect(screen.getByText(/^Visita · /)).toBeTruthy();
+    expect(screen.getByText('💋 Vacaciones y besitos')).toBeTruthy();
+    expect(screen.getByText(/Oaxaca/)).toBeTruthy();
+    expect(screen.queryByText(/^Visita · /)).toBeNull();
+  });
+
+  it('una visita pasada sin memorias invita a agregar una con su fecha de inicio', async () => {
+    mockList.memories = [memory('m1', 'Algo suelto')];
+    mockVisits = [{ id: 'v0', start_date: '2020-01-02', end_date: '2020-01-05', title: 'Enero' }];
+    await wrap(<MemoriesScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Agregar una memoria' }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/memory/edit',
+      params: { date: '2020-01-02' },
+    });
   });
 
   it('error: permite reintentar', async () => {
@@ -289,50 +316,25 @@ describe('editor de memoria', () => {
     expect(vars.photos).toHaveLength(1);
   });
 
-  it('marcar "Fue una visita" guarda la memoria y luego la visita con el rango', async () => {
+  it('avisa, sin preguntar, que la fecha cae en una visita', async () => {
     mockOne.memory = memory('m1', 'Tacos');
-    mockSave.mockImplementation((_vars, opts) => opts.onSuccess({ id: 'm1' }));
+    mockVisits = [
+      {
+        id: 'v1',
+        start_date: '2026-08-10',
+        end_date: '2026-08-20',
+        title: 'Vacaciones',
+        emoji: '💋',
+      },
+    ];
     await wrap(<MemoryEditor id="m1" />);
-    await fireEvent.press(
-      screen.getByRole('checkbox', { name: 'Fue una visita, nos vimos en persona' }),
-    );
-    const day = screen.getAllByLabelText('Día')[1];
-    const month = screen.getAllByLabelText('Mes')[1];
-    const year = screen.getAllByLabelText('Año')[1];
-    await fireEvent.changeText(day, '16');
-    await fireEvent.changeText(month, '08');
-    await fireEvent.changeText(year, '2026');
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
-    expect(mockSetVisit).toHaveBeenCalledTimes(1);
-    expect(mockSetVisit.mock.calls[0][0]).toEqual({
-      memoryId: 'm1',
-      isVisit: true,
-      endDate: '2026-08-16',
-    });
+    expect(screen.getByText('Es de la visita 💋 Vacaciones')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
-  it('una memoria con visita arranca marcada, y desmarcarla borra la visita', async () => {
-    mockOne.memory = memory('m1', 'Tacos', { visit_id: 'v1' });
-    mockVisits = [{ id: 'v1', start_date: '2026-08-14', end_date: '2026-08-14' }];
-    mockSave.mockImplementation((_vars, opts) => opts.onSuccess({ id: 'm1' }));
-    await wrap(<MemoryEditor id="m1" />);
-    const box = screen.getByRole('checkbox', { name: 'Fue una visita, nos vimos en persona' });
-    expect(box.props.accessibilityState.checked).toBe(true);
-    await fireEvent.press(box);
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
-    expect(mockSetVisit.mock.calls[0][0]).toEqual({
-      memoryId: 'm1',
-      isVisit: false,
-      endDate: null,
-    });
-  });
-
-  it('sin marcar y sin visita previa no llama a set_memory_visit', async () => {
-    mockOne.memory = memory('m1', 'Tacos');
-    mockSave.mockImplementation((_vars, opts) => opts.onSuccess({ id: 'm1' }));
-    await wrap(<MemoryEditor id="m1" />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
-    expect(mockSetVisit).not.toHaveBeenCalled();
+  it('con initialDate precarga la fecha al crear', async () => {
+    await wrap(<MemoryEditor initialDate="2026-03-04" />);
+    expect(screen.getAllByLabelText('Día')[0].props.value).toBe('4');
   });
 
   it('cancelar con cambios pregunta si salir sin guardar', async () => {

@@ -3,10 +3,9 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { Card, Icon, Text } from '@/components';
-import { useCouple } from '@/features/couple';
-import { useCountdowns } from '@/features/events';
-import { formatNumber } from '@/lib/dates';
-import { visitStats, visitsHighlight } from '@/lib/visits';
+import { useCouple, useToday } from '@/features/couple';
+import { daysBetween, formatNumber } from '@/lib/dates';
+import { visitStats, visitTitle, visitsHighlight } from '@/lib/visits';
 import { useTheme } from '@/theme';
 
 import { useVisits, useVisitsRealtime } from '../hooks';
@@ -25,7 +24,7 @@ export function VisitsSummary() {
   const { couple } = useCouple();
   useVisitsRealtime(couple?.id ?? null);
   const { visits, isLoading, isError } = useVisits();
-  const { visit: nextVisit, today } = useCountdowns();
+  const { today } = useToday();
   const anniversary = couple?.anniversary_date ?? null;
   const stats = useMemo(
     () => visitStats(visits, { start: anniversary, today }),
@@ -35,7 +34,7 @@ export function VisitsSummary() {
 
   const open = () => router.push('/visits');
   const highlight = visitsHighlight(stats, today);
-  const waiting = nextVisit ? nextVisit.daysUntil : null;
+  const waiting = stats.next ? daysBetween(today, stats.next.start_date) : null;
   const summary = highlight
     ? `${plural(stats.count, 'visita', 'visitas')} · ${plural(stats.daysTogether, 'día', 'días')} juntos en persona`
     : null;
@@ -52,7 +51,12 @@ export function VisitsSummary() {
       <Text variant="label" tone="muted">
         Visitas
       </Text>
-      {highlight ? (
+      {!highlight && stats.next ? (
+        <Text variant="h3">
+          {visitTitle(stats.next, 'Su próxima visita')} ·{' '}
+          {waiting === 1 ? 'mañana' : `en ${plural(waiting ?? 0, 'día', 'días')}`}
+        </Text>
+      ) : highlight ? (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm }}>
           <Text variant="num">{highlight.value}</Text>
           <Text variant="ui" style={{ flex: 1 }}>
@@ -62,7 +66,11 @@ export function VisitsSummary() {
       ) : (
         <Text variant="h3">Aún no apuntan ninguna visita</Text>
       )}
-      {summary ? (
+      {!highlight && stats.next ? (
+        <Text variant="note" tone="muted">
+          Ya tienen una visita planeada. Aquí se irán sumando sus días juntos.
+        </Text>
+      ) : summary ? (
         <Text variant="note" tone="muted">
           {summary}
           {waiting !== null

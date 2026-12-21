@@ -91,6 +91,20 @@ describe('copys', () => {
       within(visitCopy({ ...b, startDate: '2025-12-28', endDate: '2026-01-02', place: LONG_TEXT }));
       within(visitCopy({ ...b, startDate: '2026-10-12', endDate: '2026-10-12', place: null }));
       within(visitCopy({ ...b, startDate: '', endDate: '', place: null }));
+      within(
+        visitCopy({
+          ...b,
+          startDate: '2025-12-28',
+          endDate: null,
+          place: LONG_TEXT,
+          title: LONG_TEXT,
+          emoji: '💋',
+          planned: true,
+        }),
+      );
+      within(
+        visitCopy({ ...b, startDate: '2026-10-12', endDate: null, place: null, title: LONG_TEXT }),
+      );
       within(testCopy(b));
     }
   });
@@ -239,6 +253,49 @@ describe('copys', () => {
       place: null,
     });
     expect(noPlace.body).toBe('Apuntó que se vieron el 12 de octubre.');
+  });
+  it('visitCopy planeada: nombre, fechas, abierta y sin nombre', () => {
+    const b = { actor: 'Ale', recipient: 'Beto', seed: 0 };
+    const planned = visitCopy({
+      ...b,
+      startDate: '2026-12-18',
+      endDate: '2026-12-30',
+      place: null,
+      title: 'Vacaciones y besitos',
+      emoji: '💋',
+      planned: true,
+    });
+    expect(planned.body).toBe(
+      'Apuntó su próxima visita: 💋 Vacaciones y besitos, del 18 al 30 de diciembre.',
+    );
+    const open = visitCopy({
+      ...b,
+      startDate: '2026-12-18',
+      endDate: null,
+      place: 'Monterrey',
+      planned: true,
+    });
+    expect(open.body).toBe('Apuntó su próxima visita: desde el 18 de diciembre en Monterrey.');
+    const bare = visitCopy({ ...b, startDate: '', endDate: null, place: null, planned: true });
+    expect(bare.body).toBe('Apuntó su próxima visita.');
+    expect(`${planned.title} ${planned.body} ${open.body}`).not.toMatch(/null|undefined/);
+  });
+  it('visitCopy ya empezada con nombre', () => {
+    const c = visitCopy({
+      actor: 'Ale',
+      recipient: 'Beto',
+      seed: 0,
+      startDate: '2026-10-12',
+      endDate: '2026-10-18',
+      place: null,
+      title: 'Playa',
+      emoji: null,
+    });
+    expect(c.body).toBe('Apuntó su visita: Playa, del 12 al 18 de octubre.');
+  });
+  it('formatDateRange abierta', () => {
+    expect(formatDateRange('2026-12-18', null)).toBe('desde el 18 de diciembre');
+    expect(formatDateRange('hola', null)).toBe('');
   });
   it('loveLanguageCopy: invita o invita a comparar, sin resultado', () => {
     const b = { actor: 'Ale', recipient: 'Beto', seed: 0 };
