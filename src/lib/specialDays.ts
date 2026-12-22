@@ -20,3 +20,8 @@ export function isSpecialDayCount(days: number): boolean {
   if (/^(\d)\1+$/.test(text) || /^(\d\d)\1$/.test(text)) return true;
   return isStaircase([...text].map(Number));
 }
+
+/** El número ya con formato, cifra por cifra; la coma se queda con la de antes: `['1,', '2', …]`. */
+export function digitTurns(value: string): string[] {
+  return value.match(/\d\D*/g) ?? [];
+}

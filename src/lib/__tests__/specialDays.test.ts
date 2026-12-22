@@ -1,6 +1,6 @@
 import { addDays } from '../dates';
 import { dayMilestone } from '../dayMilestone';
-import { isSpecialDayCount } from '../specialDays';
+import { digitTurns, isSpecialDayCount } from '../specialDays';
 
 describe('isSpecialDayCount', () => {
   it.each([100, 200, 300, 1000, 1100, 2500])('%i es redondo', (n) => {
@@ -34,4 +34,9 @@ describe('isSpecialDayCount', () => {
     }
     expect(milestones).toBeGreaterThan(20);
   });
+});
+
+it('digitTurns: una pieza por cifra y la coma no gasta turno', () => {
+  expect(digitTurns('111')).toEqual(['1', '1', '1']);
+  expect(digitTurns('1,234')).toEqual(['1,', '2', '3', '4']);
 });

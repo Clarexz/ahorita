@@ -1,6 +1,13 @@
 import Svg, { G, Path } from 'react-native-svg';
 
-import { MASCOT_BODY, halfFace, type HalfFace, type MascotFaceKey, type Side } from '@/lib/mascot';
+import {
+  MASCOT_BODY,
+  PARTY_HAT,
+  halfFace,
+  type HalfFace,
+  type MascotFaceKey,
+  type Side,
+} from '@/lib/mascot';
 import { useTheme } from '@/theme';
 import { shade } from '@/widgets/components/svg';
 
@@ -36,6 +43,17 @@ export function Body({ face, color, hat }: { face: HalfFace; color: string; hat:
       {face.melt ? <Path d={face.melt} fill={color} /> : null}
       {face.hat ? <Path d={face.hat} fill={hat} /> : null}
     </>
+  );
+}
+
+/** El gorrito de los días especiales. */
+export function PartyHat({ color, detail }: { color: string; detail: string }) {
+  return (
+    <G transform={PARTY_HAT.at}>
+      <Path d={PARTY_HAT.cone} fill={color} />
+      <Path d={PARTY_HAT.band} fill={shade(color)} />
+      <Path d={PARTY_HAT.pompom} fill={detail} />
+    </G>
   );
 }
 

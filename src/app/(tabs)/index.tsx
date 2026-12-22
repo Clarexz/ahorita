@@ -46,6 +46,7 @@ import { faceForMood, questionMarks, type MascotFaceKey } from '@/lib/mascot';
 import { memoryCountLabel } from '@/lib/memories';
 import { moodLabel } from '@/lib/mood';
 import { firstSpecial } from '@/lib/nextTime';
+import { isSpecialDayCount } from '@/lib/specialDays';
 import { useTheme } from '@/theme';
 
 /** La hoja del mood termina de bajar antes de que tu mitad actúe: si no, no se vería. */
@@ -236,6 +237,7 @@ export default function HomeScreen() {
             <Mascot
               active={active}
               gap={phaseGap(phase)}
+              party={summary.state === 'counting' && isSpecialDayCount(summary.days)}
               me={{
                 fruit: fruits.me,
                 face: night.me ? 'asleep' : myFace,

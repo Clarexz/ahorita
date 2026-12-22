@@ -38,7 +38,7 @@ import {
 } from '@/lib/mascot';
 import { useTheme } from '@/theme';
 
-import { Arm, Body, Cheek, Drop, Eye, Mouth, mirrorFor } from './MascotFace';
+import { Arm, Body, Cheek, Drop, Eye, Mouth, PartyHat, mirrorFor } from './MascotFace';
 import { bezierOf } from './motion';
 import { fruitHex, type FruitLike } from './Symbol';
 
@@ -286,6 +286,8 @@ type HalfProps = {
   actAs?: MascotFaceKey;
   /** Globito sobre la mitad: ya contestó la pregunta de hoy. */
   mark?: QuestionMark;
+  /** Gorrito de fiesta (en la fruta de la otra mitad) sobre su cara, sea cual sea. */
+  party?: boolean;
   /** En falso (otra pestaña, segundo plano) no corre ninguna animación. */
   active: boolean;
 };
@@ -301,6 +303,7 @@ const MascotHalf = memo(function MascotHalf({
   react = 0,
   actAs = rest,
   mark,
+  party = false,
   active,
 }: HalfProps) {
   const { colors, isDark } = useTheme();
@@ -316,7 +319,9 @@ const MascotHalf = memo(function MascotHalf({
 
   const key = acting ? actAs : rest;
   const mood = mascotMood(key);
-  const face = halfFace(key, acting);
+  const own = halfFace(key, acting);
+  // El gorrito del día reemplaza al del mood: nunca lleva dos.
+  const face = party ? { ...own, hat: undefined } : own;
   const total = reactionMs(key);
   const moving = acting && !reduced;
   const unit = height / 100;
@@ -420,6 +425,7 @@ const MascotHalf = memo(function MascotHalf({
           <View style={box}>
             <Layer unit={unit} side={side}>
               <Body face={face} color={color} hat={colors.ink} />
+              {party ? <PartyHat color={fruitHex(other)} detail={colors.ink} /> : null}
               <Cheek face={face} />
               {mood.mouth && moving ? null : <Mouth face={face} />}
             </Layer>
@@ -498,6 +504,8 @@ type Props = {
   gap: number;
   /** Alto en dp de cada mitad. */
   height?: number;
+  /** Día especial: las dos llevan gorrito. */
+  party?: boolean;
   active?: boolean;
 };
 
@@ -508,7 +516,7 @@ export const MASCOT_HEIGHT = 187;
  * La mascota (DISENO §9.1): cada mitad es uno de los dos, con la cara de su mood. Llegan desde los
  * lados y se quedan sin tocarse; cada una se puede tocar por separado.
  */
-export function Mascot({ me, partner, gap, height = MASCOT_HEIGHT, active = true }: Props) {
+export function Mascot({ me, partner, gap, height = MASCOT_HEIGHT, party, active = true }: Props) {
   const { motion } = useTheme();
   const reduced = useReducedMotion();
   const enter = useSharedValue(reduced ? 1 : 0);
@@ -554,6 +562,7 @@ export function Mascot({ me, partner, gap, height = MASCOT_HEIGHT, active = true
         react={person.react}
         actAs={person.actAs}
         mark={person.mark}
+        party={party}
         active={active}
       />
     </Pressable>

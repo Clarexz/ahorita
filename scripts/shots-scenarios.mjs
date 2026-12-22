@@ -1750,6 +1750,18 @@ export const SCENARIOS = {
     streak: () => streakWith(12, 23, [2, 3]),
     routes: ['/'],
   },
+  // Lo mismo con tres cifras: 777.
+  inicio_especial_tres: {
+    prefix: 'inicio-especial-tres',
+    me: profiles.me,
+    partner: { ...profiles.partner },
+    members: [member(ME_ID), member(PARTNER_ID)],
+    couple: { ...couple, anniversary_date: isoDaysAgo(776) },
+    moods: sampleMoods,
+    daily: () => todayCard('waiting'),
+    streak: () => streakWith(12, 23, [2, 3]),
+    routes: ['/'],
+  },
   // Pestaña Preguntas con la del día contestada por los dos y extras pendientes (prefijo `preguntas-ambos-`).
   preguntas_ambos: {
     prefix: 'preguntas-ambos',

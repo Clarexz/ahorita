@@ -8,9 +8,9 @@ import { formatNumber } from '@/lib/dates';
 import { FRUITS } from '@/lib/fruits';
 import type { HomeSummary } from '@/lib/home';
 import { streakView } from '@/lib/questionCopy';
-import { inkOver } from '@/lib/shareCardStyle';
-import { isSpecialDayCount } from '@/lib/specialDays';
+import { digitTurns, isSpecialDayCount } from '@/lib/specialDays';
 import { useTheme } from '@/theme';
+import { shade } from '@/widgets/components/svg';
 
 const VALUE = { fontSize: 36, lineHeight: 40 };
 
@@ -27,45 +27,31 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
+/** Cuánto baja la sombra de las cifras. */
+const SHADOW = 2.5;
+
 /**
- * El número de un día especial (`isSpecialDayCount`): en tinta sobre una pastilla partida en sus dos
- * frutas. Va en las dos para que no parezca "de" uno.
+ * El número de un día especial (`isSpecialDayCount`): las cifras se turnan sus dos frutas, con la
+ * sombra tonal de la mascota para que las claras se lean sobre Hueso (D170).
  */
 function SpecialDays({ value, label }: { value: string; label: string }) {
-  const { radius } = useTheme();
   const { me, partner } = useFruits();
   const theirs = partner ?? FRUITS[me.suggested];
-  return (
-    <View style={{ alignItems: 'flex-start', gap: 6 }}>
-      <View
-        testID="special-days"
-        style={{
-          borderRadius: radius.md,
-          overflow: 'hidden',
-          paddingHorizontal: 14,
-          paddingVertical: 4,
-        }}
-      >
-        <View
-          style={{
-            position: 'absolute',
-            top: 0,
-            bottom: 0,
-            left: 0,
-            right: 0,
-            flexDirection: 'row',
-          }}
-        >
-          <View style={{ flex: 1, backgroundColor: me.hex }} />
-          <View style={{ flex: 1, backgroundColor: theirs.hex }} />
-        </View>
-        <Text
-          variant="num"
-          numberOfLines={1}
-          style={[VALUE, { color: inkOver(me.hex, theirs.hex) }]}
-        >
-          {value}
+  const digits = (paint: (hex: string) => string) => (
+    <Text variant="num" numberOfLines={1} style={VALUE}>
+      {digitTurns(value).map((d, i) => (
+        <Text key={i} variant="num" style={[VALUE, { color: paint((i % 2 ? theirs : me).hex) }]}>
+          {d}
         </Text>
+      ))}
+    </Text>
+  );
+  return (
+    <View testID="special-days">
+      {/* Dos capas y no `textShadow`: Android no dibuja una sombra sin desenfoque. */}
+      <View style={{ paddingBottom: SHADOW }}>
+        <View style={{ position: 'absolute', left: 0, top: SHADOW }}>{digits(shade)}</View>
+        {digits((hex) => hex)}
       </View>
       <Text variant="note" tone="muted">
         {label}
