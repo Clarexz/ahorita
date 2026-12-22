@@ -52,20 +52,20 @@ function QuestionPage({ source, pack }: { source: Source; pack?: string }) {
             </View>
           ) : isError && kind === 'no_questions' ? (
             <EmptyState
-              art="bubble"
+              face="peaceful"
               title="Hoy se nos acabaron las preguntas"
               body="Por hoy no hay pregunta para ustedes. Cuéntense algo sin que nadie pregunte, que también cuenta."
             />
           ) : isError && kind === 'not_found' ? (
             <EmptyState
-              art="bubble"
+              face="thinking"
               title="Esa pregunta ya no está"
               body={errorMessage({ code: 'question_not_found' })}
               action={{ label: 'Volver', onPress: () => router.back() }}
             />
           ) : (
             <EmptyState
-              art="circles"
+              face="soSo"
               title="No pudimos traer la pregunta"
               body={errorMessage(error)}
               action={{ label: 'Reintentar', onPress: () => void refetch() }}

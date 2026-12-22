@@ -13,8 +13,11 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { G, Path } from 'react-native-svg';
 
+import { FRUITS } from '@/lib/fruits';
 import {
   GAP_MIN,
+  MARK_BUBBLE,
+  MARK_CENTER,
   REF_HEIGHT,
   REF_WIDTH,
   SAMPLE_MS,
@@ -29,6 +32,7 @@ import {
   type MascotFaceKey,
   type MovingPart,
   type Particle,
+  type QuestionMark,
   type Side,
   type Track,
 } from '@/lib/mascot';
@@ -221,6 +225,51 @@ function ParticleView({
   );
 }
 
+const CHECK = 'M-4 0.2 L-1.2 3 L4 -2.8';
+const MARK_HEART =
+  'M0 4.4 C-6.4 0.4 -5 -4.4 -2.2 -4.4 C-1 -4.4 -0.3 -3.6 0 -2.8 C0.3 -3.6 1 -4.4 2.2 -4.4 C5 -4.4 6.4 0.4 0 4.4Z';
+const MARK_MS = 420;
+
+/** Globito de "ya contestó la pregunta": aparece con un rebote y se queda. */
+function MarkBubble({ mark, side, unit }: { mark: QuestionMark; side: Side; unit: number }) {
+  const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  const pop = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    if (reduced) return;
+    pop.value = 0;
+    pop.value = withTiming(1, { duration: MARK_MS, easing: Easing.out(Easing.back(1.8)) });
+  }, [mark, reduced, pop]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  const x = side === 'right' ? MARK_CENTER[0] : 46 - MARK_CENTER[0];
+  return (
+    <Animated.View
+      style={[
+        layerBox(unit),
+        { transformOrigin: originOf([MARK_CENTER[0], 28], side, unit) },
+        style,
+      ]}
+    >
+      <Layer unit={unit} side={side} mirror={false}>
+        <Path
+          d={MARK_BUBBLE}
+          transform={side === 'left' ? 'translate(46,0) scale(-1,1)' : undefined}
+          fill={colors.ink}
+        />
+        <Path
+          d={mark === 'check' ? CHECK : MARK_HEART}
+          transform={`translate(${x},${MARK_CENTER[1]})`}
+          fill={mark === 'check' ? 'none' : colors.bg}
+          stroke={mark === 'check' ? colors.bg : undefined}
+          strokeWidth={mark === 'check' ? 2.6 : undefined}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Layer>
+    </Animated.View>
+  );
+}
+
 type HalfProps = {
   side: Side;
   face: MascotFaceKey;
@@ -231,21 +280,27 @@ type HalfProps = {
   height: number;
   /** Rendija en dp: para no encimarse con la otra al actuar. */
   gap: number;
-  /** Sube cada vez que debe actuar su mood. */
+  /** Sube cada vez que debe actuar. */
   react?: number;
+  /** Lo que actúa (por defecto, su cara): dormida, actúa el mood que eligió. */
+  actAs?: MascotFaceKey;
+  /** Globito sobre la mitad: ya contestó la pregunta de hoy. */
+  mark?: QuestionMark;
   /** En falso (otra pestaña, segundo plano) no corre ninguna animación. */
   active: boolean;
 };
 
-/** Una mitad con vida: respira y parpadea en reposo, y actúa su mood cuando `react` cambia. */
+/** Una mitad con vida: respira y parpadea en reposo, y actúa cuando `react` cambia. */
 const MascotHalf = memo(function MascotHalf({
   side,
-  face: key,
+  face: rest,
   fruit,
   other,
   height,
   gap,
   react = 0,
+  actAs = rest,
+  mark,
   active,
 }: HalfProps) {
   const { colors, isDark } = useTheme();
@@ -259,6 +314,7 @@ const MascotHalf = memo(function MascotHalf({
   }
   if (!active && acting) setActing(false);
 
+  const key = acting ? actAs : rest;
   const mood = mascotMood(key);
   const face = halfFace(key, acting);
   const total = reactionMs(key);
@@ -385,6 +441,7 @@ const MascotHalf = memo(function MascotHalf({
             </Animated.View>
           )}
           {drop ? moves(mood.drop, drop) : null}
+          {mark ? <MarkBubble mark={mark} side={side} unit={unit} /> : null}
           {float ? (
             <Animated.View style={[box, floatStyle]}>
               <Layer unit={unit} side={side} mirror={false}>
@@ -421,8 +478,12 @@ const MascotHalf = memo(function MascotHalf({
 type Person = {
   fruit: FruitLike;
   face: MascotFaceKey;
-  /** Sube cada vez que esta mitad debe actuar su mood. */
+  /** Sube cada vez que esta mitad debe actuar. */
   react?: number;
+  /** Lo que actúa; por defecto, su cara. */
+  actAs?: MascotFaceKey;
+  /** Ya contestó la pregunta de hoy (`questionMarks`). */
+  mark?: QuestionMark;
   onPress?: () => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
@@ -491,6 +552,8 @@ export function Mascot({ me, partner, gap, height = MASCOT_HEIGHT, active = true
         height={height}
         gap={gap}
         react={person.react}
+        actAs={person.actAs}
+        mark={person.mark}
         active={active}
       />
     </Pressable>
@@ -502,5 +565,42 @@ export function Mascot({ me, partner, gap, height = MASCOT_HEIGHT, active = true
       <Animated.View style={gapStyle} />
       <Animated.View style={rightStyle}>{half('right', partner, me)}</Animated.View>
     </View>
+  );
+}
+
+/** Cuánto respira la mascota de adorno antes de quedarse quieta (nadie la ve por horas). */
+const PAIR_ACTIVE_MS = 20_000;
+/** Aire arriba para el gorro, los zz y lo que brinca. */
+const PAIR_ROOM = 0.18;
+
+/**
+ * La mascota de adorno, con la misma cara en las dos mitades y sus frutas: para pantallas vacías y
+ * errores. Al tocarla actúa. No se anuncia: el texto de al lado ya lo dice todo.
+ */
+export function MascotPair({ face, height = 104 }: { face: MascotFaceKey; height?: number }) {
+  const { fruit } = useTheme();
+  const partner = fruit.partner ?? FRUITS[fruit.me.suggested];
+  const [react, setReact] = useState(0);
+  const [active, setActive] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setActive(false), PAIR_ACTIVE_MS);
+    return () => clearTimeout(timer);
+  }, [react]);
+  const gap = Math.max(5, height * 0.08);
+  const common = { face, height, gap, react, active };
+  return (
+    <Pressable
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      onPress={() => {
+        setActive(true);
+        setReact((n) => n + 1);
+      }}
+      style={{ flexDirection: 'row', gap, paddingTop: height * PAIR_ROOM }}
+    >
+      <MascotHalf {...common} side="left" fruit={fruit.me} other={partner} />
+      <MascotHalf {...common} side="right" fruit={partner} other={fruit.me} />
+    </Pressable>
   );
 }

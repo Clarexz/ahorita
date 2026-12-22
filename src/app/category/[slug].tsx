@@ -61,7 +61,7 @@ export default function CategoryScreen() {
         </View>
       ) : list.isError ? (
         <EmptyState
-          art="circles"
+          face="soSo"
           title="No pudimos abrir esta categoría"
           body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
           action={{ label: 'Reintentar', onPress: () => void list.refetch() }}
@@ -80,7 +80,7 @@ export default function CategoryScreen() {
         ListEmptyComponent={
           list.isLoading || list.isError ? null : list.questions.length > 0 ? (
             <EmptyState
-              art="bubble"
+              face="happy"
               title={
                 filter === 'unanswered' ? 'Ya contestaste todas' : 'Todavía no contestas ninguna'
               }
@@ -92,7 +92,7 @@ export default function CategoryScreen() {
             />
           ) : (
             <EmptyState
-              art="bubble"
+              face="thinking"
               title="Aquí todavía no hay preguntas"
               body="Cuando se agreguen, van a aparecer aquí."
             />

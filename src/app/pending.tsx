@@ -27,7 +27,7 @@ export default function PendingScreen() {
   } else if (isError) {
     body = (
       <EmptyState
-        art="circles"
+        face="soSo"
         title="No pudimos abrir las preguntas"
         body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
         action={{ label: 'Reintentar', onPress: () => void refetch() }}
@@ -36,7 +36,7 @@ export default function PendingScreen() {
   } else if (pending.length === 0) {
     body = (
       <EmptyState
-        art="heart"
+        face="happy"
         title="Estás al día"
         body={`No te falta ninguna de las que contestó ${partnerName}.`}
         action={{ label: 'Ir a Preguntas', onPress: () => router.replace('/questions') }}

@@ -9,7 +9,7 @@ export default function ErrorScreen() {
     <Screen scroll>
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <EmptyState
-          art="circles"
+          face="soSo"
           title="Sin señal"
           body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
           action={{ label: 'Reintentar', onPress: retry }}

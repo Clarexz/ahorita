@@ -185,7 +185,7 @@ export function GamesSection() {
   if (isError || !overview) {
     return (
       <EmptyState
-        art="circles"
+        face="soSo"
         title="No pudimos abrir los juegos"
         body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
         action={{ label: 'Reintentar', onPress: () => void refetch() }}
@@ -338,7 +338,7 @@ export function GamesSection() {
           </Text>
           {overview.recent.length === 0 ? (
             <EmptyState
-              art="spark"
+              face="excited"
               title="Todavía no hay rondas terminadas"
               body="Cuando las dos terminen una ronda, aquí queda cuánto coincidieron. Sin presión, pero con ganas."
             />

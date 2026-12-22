@@ -47,21 +47,21 @@ export default function PackScreen() {
         </View>
       ) : failed ? (
         <EmptyState
-          art="circles"
+          face="soSo"
           title="No pudimos abrir este tema"
           body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
           action={{ label: 'Reintentar', onPress: refetchAll }}
         />
       ) : !pack ? (
         <EmptyState
-          art="bubble"
+          face="thinking"
           title="Ese tema ya no está"
           body="Regresa a Preguntas y elige otro."
           action={{ label: 'Volver', onPress: () => router.back() }}
         />
       ) : status === 'locked' ? (
         <EmptyState
-          art="bubble"
+          face="cool"
           title="Todavía con candado"
           body="Las preguntas picantes se abren solo cuando los dos quieren. Cada quien lo decide en su celular."
           action={{ label: 'Ir al ajuste', onPress: () => router.push('/settings/couple') }}
@@ -103,7 +103,7 @@ export default function PackScreen() {
         ListEmptyComponent={
           showList ? (
             <EmptyState
-              art="bubble"
+              face="thinking"
               title="Aquí todavía no hay preguntas"
               body="Cuando se agreguen, van a aparecer aquí."
             />

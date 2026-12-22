@@ -258,7 +258,7 @@ export function DrawingView({ id }: { id: string }) {
 
           {turn === 'waiting_drawing' ? (
             <EmptyState
-              art="spark"
+              face="thinking"
               title={`${partnerName} está pensando qué dibujar`}
               body="Cuando lo mande, aquí aparece para que adivines."
             />

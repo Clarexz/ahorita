@@ -40,6 +40,9 @@ const CLOSED = 'M18 43 Q27 52 36 43';
 const HEART =
   'M27 55 C19 49 16 45 16 41 C16 36 23 34 27 40 C31 34 38 36 38 41 C38 45 35 49 27 55 Z';
 
+const ZZ_LEFT = 'M5 -2h8l-8 8h8M-3 -13h5l-5 5h5';
+const ZZ_RIGHT = 'M33 -2h8l-8 8h8M44 -13h5l-5 5h5';
+
 /** La media luna, igual que en el símbolo. */
 export const MASCOT_BODY = 'M46 4 A46 46 0 0 0 46 96 Z';
 
@@ -406,7 +409,7 @@ const particles = (...rows: ParticleRow[]): Particle[] =>
   }));
 
 // ---------------------------------------------------------------------------
-// Las 16 caras (más la tranquila)
+// Las 16 caras (más la tranquila y la dormida)
 // ---------------------------------------------------------------------------
 
 export type MascotMood = {
@@ -478,8 +481,8 @@ const FACES = {
     face: {
       eyeLine: 'M18 46 Q27 52 36 46',
       mouthFill: 'M46 59 A6 7 0 0 0 46 73 Z',
-      floatLeft: 'M5 -2h8l-8 8h8M-3 -13h5l-5 5h5',
-      floatRight: 'M33 -2h8l-8 8h8M44 -13h5l-5 5h5',
+      floatLeft: ZZ_LEFT,
+      floatRight: ZZ_RIGHT,
     },
     body: 'nod',
     acting: {
@@ -631,7 +634,8 @@ const FACES = {
     face: {
       eyeLine: 'M18 48 Q27 41 36 48',
       ...smile(27, 70, 'M27 70 C30 64 34 64 37 68 C40 72 42 72 46 72'),
-      melt: 'M14 74 h7 v24 a3.5 3.5 0 0 1 -7 0Z M31 84 h7 v18 a3.5 3.5 0 0 1 -7 0Z',
+      // Mismo sentido que la media luna: unidas en un solo trazo (widget) no dejan huecos.
+      melt: 'M14 81 v17 a3.5 3.5 0 0 0 7 0 v-17Z M31 92 v10 a3.5 3.5 0 0 0 7 0 v-10Z',
     },
     body: 'melt',
     eye: { motion: 'sadEye', at: [27, 45] },
@@ -640,6 +644,19 @@ const FACES = {
       ['drop', 62, 195, 24, 0.8, 'own', 'fall'],
       ['drop', 40, 210, 16, 1.05, 'own', 'fall'],
     ),
+  },
+  /** De noche (v0.18.1): no es un mood, solo cómo descansa. Al tocarla actúa el suyo y se duerme. */
+  asleep: {
+    face: {
+      eyeLine: CLOSED,
+      ...smile(37, 66, 'M37 66 Q41 69 46 69'),
+      blush: BLUSH,
+      floatLeft: ZZ_LEFT,
+      floatRight: ZZ_RIGHT,
+    },
+    noBlink: true,
+    body: 'breathe',
+    particles: [],
   },
 } satisfies Record<string, MascotMood>;
 
@@ -672,6 +689,29 @@ export const MASCOT_MOODS: readonly { emoji: string; label: string; face: Mascot
 export function faceForMood(emoji: string | null | undefined): MascotFaceKey {
   return (emoji && FACE_BY_EMOJI[emoji]) || 'calm';
 }
+
+/**
+ * Lo que se ve sobre cada mitad según la pregunta de hoy: una palomita si ya contestó y, cuando ya
+ * están los dos, un corazón en cada una.
+ */
+export type QuestionMark = 'check' | 'heart';
+
+export function questionMarks(answered: { me: boolean; partner: boolean }): {
+  me: QuestionMark | undefined;
+  partner: QuestionMark | undefined;
+} {
+  const mark: QuestionMark = answered.me && answered.partner ? 'heart' : 'check';
+  return {
+    me: answered.me ? mark : undefined,
+    partner: answered.partner ? mark : undefined,
+  };
+}
+
+/** Globito de la mitad derecha (el de la izquierda va en espejo): afuera, con el pico hacia ella. */
+export const MARK_BUBBLE =
+  'M46 9 h10 a6 6 0 0 1 6 6 v5 a6 6 0 0 1 -6 6 h-7 l-6 5 v-5.4 a6 6 0 0 1 -3 -5.6 v-5 a6 6 0 0 1 6 -6Z';
+/** Centro del globito derecho; el izquierdo está en `46 - x`. */
+export const MARK_CENTER = [51, 17.5] as const;
 
 export function mascotMood(key: MascotFaceKey): MascotMood {
   return FACES[key];

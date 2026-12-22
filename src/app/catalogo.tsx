@@ -44,7 +44,6 @@ import {
   Sticker,
   BrandSymbol,
   TabBar,
-  type EmptyArt,
   type TabBarProps,
   Text,
   TimeField,
@@ -53,7 +52,7 @@ import {
   Wordmark,
 } from '@/components';
 import { FRUITS, FRUIT_KEYS, type FruitKey } from '@/lib/fruits';
-import { MASCOT_MOODS, mascotGap } from '@/lib/mascot';
+import { MASCOT_MOODS, mascotGap, type MascotFaceKey } from '@/lib/mascot';
 import { waitPath } from '@/lib/waitPath';
 import type { WaitProgress } from '@/lib/waitProgress';
 import { ThemeProvider, useTheme, type Colors, type TypeVariant } from '@/theme';
@@ -96,17 +95,11 @@ const TYPE_SAMPLES: { variant: TypeVariant; sample: string }[] = [
   { variant: 'label', sample: 'De a dos' },
 ];
 
-const EMPTY_ARTS: { art: EmptyArt; title: string; body: string }[] = [
-  { art: 'symbol', title: 'Aquí irá su primera memoria', body: '¿Cuál sería?' },
-  { art: 'heart', title: 'Todavía no hay días juntos', body: 'Pongan su fecha en ajustes.' },
-  {
-    art: 'bubble',
-    title: 'Sin moods por ahora',
-    body: 'Cuando alguien cambie el suyo, aparece aquí.',
-  },
-  { art: 'dome', title: 'Falta una fecha', body: '¿Cuándo se vuelven a ver?' },
-  { art: 'spark', title: 'Hoy empieza la racha', body: 'Contesten la pregunta de hoy.' },
-  { art: 'circles', title: 'Esperando a que llegue', body: 'En cuanto use el código, aparece.' },
+const EMPTY_SAMPLES: { face: MascotFaceKey; title: string; body: string }[] = [
+  { face: 'smitten', title: 'Aquí irá su primera memoria', body: '¿Cuál sería?' },
+  { face: 'soSo', title: 'Sin señal', body: 'Revisa tu internet y vuelve a intentar.' },
+  { face: 'thinking', title: 'Nada por aquí', body: 'Prueba otra palabra.' },
+  { face: 'stressed', title: 'Algo se rompió', body: 'Fue cosa nuestra, no tuya.' },
 ];
 
 /** Avances de ejemplo de "el camino" (total de días, días que van). */
@@ -595,10 +588,10 @@ function Catalog({ pair, onPair }: { pair: PairKey; onPair: (p: PairKey) => void
         </Section>
 
         <Section title="Vacíos">
-          {EMPTY_ARTS.map(({ art, title, body }) => (
-            <Card key={art}>
+          {EMPTY_SAMPLES.map(({ face, title, body }) => (
+            <Card key={face}>
               <EmptyState
-                art={art}
+                face={face}
                 title={title}
                 body={body}
                 action={{ label: 'Empezar', onPress: () => undefined }}

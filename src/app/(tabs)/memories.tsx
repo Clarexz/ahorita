@@ -65,7 +65,7 @@ export default function MemoriesScreen() {
   } else if (empty) {
     footer = (
       <EmptyState
-        art="symbol"
+        face="smitten"
         title="Aquí irá su primera memoria"
         body="¿Cuál sería? Una foto, un lugar y ese día queda guardado para los dos."
         action={{ label: 'Agregar memoria', onPress: create }}

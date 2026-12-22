@@ -6,12 +6,12 @@ import {
   type SnapshotInput,
   type WidgetModel,
 } from '@/lib/widgets';
+import { faceForMood } from '@/lib/mascot';
 import { MOOD_OPTIONS } from '@/lib/mood';
 
 import {
   initialOf,
   isShapeName,
-  mascotMood,
   messageView,
   widgetShapeSvg,
   widgetView,
@@ -82,18 +82,20 @@ describe('widgetView', () => {
     expect(widgetView('DaysTogether', model({ anniversary: null })).face.shape).toBe('empty');
   });
 
-  it('mood: etiqueta en minúsculas y pose de la mascota; sin mood, vacío', () => {
+  it('mood: etiqueta en minúsculas y la misma cara que en la app; sin mood, vacío', () => {
     expect(
       text(
         'PartnerMood',
         model({ partnerMood: { emoji: '🥺', note: null, created_at: NOW.toISOString() } }),
       ),
     ).toBe('sensible');
-    expect(mascotMood('😄')).toBe('happy');
-    expect(mascotMood('🥺')).toBe('tender');
-    expect(mascotMood('🫠')).toBe('melting');
-    expect(mascotMood('🦄')).toBe('neutral');
-    for (const { emoji } of MOOD_OPTIONS) expect(mascotMood(emoji)).not.toBe('neutral');
+    for (const { emoji } of MOOD_OPTIONS) {
+      const partnerMood = { emoji, note: null, created_at: NOW.toISOString() };
+      expect(widgetView('PartnerMood', model({ partnerMood })).face).toEqual({
+        shape: 'mood',
+        mood: faceForMood(emoji),
+      });
+    }
     expect(widgetView('PartnerMood', model({ partnerMood: null })).face.shape).toBe('empty');
   });
 

@@ -128,7 +128,7 @@ export default function NotificationSettingsScreen() {
           </View>
         ) : error ? (
           <EmptyState
-            art="bubble"
+            face="soSo"
             title="Sin señal"
             body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
             action={{ label: 'Reintentar', onPress: () => void refetch() }}

@@ -71,7 +71,7 @@ export function CountdownsScreen() {
           />
         ) : (
           <EmptyState
-            art="circles"
+            face="tender"
             title="¿Cuándo se vuelven a ver?"
             body="Apunten la próxima visita y cuenten los días. La espera se siente más corta con fecha."
             action={{ label: 'Apuntar la próxima visita', onPress: createVisit }}

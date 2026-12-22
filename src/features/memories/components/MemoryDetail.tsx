@@ -89,7 +89,7 @@ export function MemoryDetail({ id }: { id: string }) {
       <Screen>
         {back}
         <EmptyState
-          art="symbol"
+          face="thinking"
           title="Esa memoria ya no está"
           body="Quizá la borraron desde el otro celular."
           action={{ label: 'Ir a Memorias', onPress: () => router.replace('/memories') }}

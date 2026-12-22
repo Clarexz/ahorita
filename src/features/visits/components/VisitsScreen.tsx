@@ -149,7 +149,7 @@ export function VisitsScreen() {
       visits.length === 0 ? (
         <View style={{ gap: spacing.lg }}>
           <EmptyState
-            art="circles"
+            face="smitten"
             title="Aquí irá su primera visita"
             body="Planeen la próxima o apunten la que ya vivieron, y vayan llenando el calendario. Cada círculo es un día en persona."
             action={{ label: 'Planear visita', onPress: create }}
