@@ -43,17 +43,6 @@ const HEART =
 const ZZ_LEFT = 'M5 -2h8l-8 8h8M-3 -13h5l-5 5h5';
 const ZZ_RIGHT = 'M33 -2h8l-8 8h8M44 -13h5l-5 5h5';
 
-/**
- * Gorrito de los días especiales: uno entero por mitad, de lado, sobre cualquier cara. (El del mood
- * "De fiesta" va partido en la rendija: con las mitades lejos parecen cuernos.)
- */
-export const PARTY_HAT = {
-  at: 'translate(29,9) rotate(-20)',
-  cone: 'M0 -20 L11 1 Q0 4.5 -11 1 Z',
-  band: 'M-5.6 -9.3 L5.6 -9.3 L8.2 -4.4 Q0 -2 -8.2 -4.4 Z',
-  pompom: circ(0, -20, 3.6),
-} as const;
-
 /** La media luna, igual que en el símbolo. */
 export const MASCOT_BODY = 'M46 4 A46 46 0 0 0 46 96 Z';
 

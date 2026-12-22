@@ -249,10 +249,12 @@ describe('HomeScreen', () => {
     mockAnniversary = '2023-02-14';
     await renderScreen();
     expect(screen.queryByTestId('special-days')).toBeNull();
+    expect(screen.queryByTestId('days-confetti', { includeHiddenElements: true })).toBeNull();
     await screen.unmount();
     mockAnniversary = '2023-06-15'; // 2026-10-30 es el día 1,234
     await renderScreen();
     expect(screen.getByTestId('special-days')).toBeTruthy();
+    expect(screen.getByTestId('days-confetti', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^1,234 días juntos, día especial/ })).toBeTruthy();
   });
 

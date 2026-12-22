@@ -280,9 +280,10 @@ en el Catálogo de diseño (`/catalogo`).
   5. **La pregunta**: el único bloque grande de color. En la fruta de tu pareja si ya contestó y te
      toca; en `surface` en los demás casos.
   6. Días juntos (con compartir) y racha, en `num`, sin tarjeta. En un **día especial** (redondo,
-     cifras repetidas, escalera o pares repetidos; `isSpecialDayCount`) las cifras
-     se turnan sus dos frutas, con la sombra tonal de la mascota (así se leen las claras sobre Hueso),
-     y la mascota trae gorrito de fiesta todo el día: uno entero por mitad, en la fruta de la otra.
+     cifras repetidas, escalera o pares repetidos; `isSpecialDayCount`) cada cifra
+     va partida en diagonal en sus dos frutas, con la sombra tonal de la mascota (así se leen las
+     claras sobre Hueso), y detrás de los días cae confeti chico y lento (`DaysConfetti`); con
+     "reducir movimiento" se queda quieto.
   7. **Renglones discretos** de 52 dp con divisor `line`: distancia, un día como hoy, listas, cómo han
      andado, lenguajes del amor y la fecha especial próxima. Título a la izquierda y un dato corto.
 - **Pregunta del día:** `label` + racha en `Chip` con chispa; la pregunta en `h2`; `AnswerCard`
