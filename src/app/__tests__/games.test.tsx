@@ -203,6 +203,11 @@ describe('Juegos', () => {
     await render(shell(<GameScreen />));
     expect(screen.getByText('60%')).toBeTruthy();
     expect(screen.getByText('Coincidieron en 9 de 15.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Compartir' }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/share',
+      params: { kind: 'game', pct: '60', matches: '9', total: '15', gameName: '¿Qué prefieres?' },
+    });
     await fireEvent.press(screen.getByRole('button', { name: 'Otra ronda' }));
     expect(mockStart).toHaveBeenLastCalledWith(
       { game: 'wyr', spicy: false, size: 15 },

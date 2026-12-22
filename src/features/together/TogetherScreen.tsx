@@ -13,15 +13,26 @@ import { MascotFace, Text } from '@/components';
 import { bezierOf } from '@/components/motion';
 import { useFruits } from '@/features/couple';
 import { formatNumber } from '@/lib/dates';
+import type { Festivity } from '@/lib/festivity';
 import { FRUITS } from '@/lib/fruits';
 import { haptic } from '@/lib/haptics';
+import { shareCardParams } from '@/lib/shareCard';
 import { inkOver } from '@/lib/shareCardStyle';
 import { ThemeProvider, useTheme } from '@/theme';
 
 import { Confetti } from './Confetti';
-import { COUNT_MS, countAt, ENTER_MS, ENTER_OFFSET, festivalLayout, PANEL_GAP } from './festival';
+import {
+  COUNT_MS,
+  countAt,
+  ENTER_MS,
+  ENTER_OFFSET,
+  festivalLayout,
+  LINE_GAP,
+  LINE_HEIGHT,
+  PANEL_GAP,
+} from './festival';
 import { PillButton } from './PillButton';
-import { useTogether } from './useTogether';
+import { useFestivity } from './useFestivity';
 
 /** El número que sube; con "reducir movimiento" es el final desde el principio. */
 function useCountUp(total: number, reduced: boolean): number {
@@ -42,25 +53,27 @@ function useCountUp(total: number, reduced: boolean): number {
 }
 
 function Festival({
-  days,
+  festivity,
   onShare,
   onBack,
 }: {
-  days: number;
+  festivity: Festivity;
   onShare: () => void;
   onBack: () => void;
 }) {
-  const { colors, type, motion } = useTheme();
+  const { colors, type, motion, radius } = useTheme();
+  const { big: subject, left, right, line } = festivity;
   const { me, partner } = useFruits();
   const theirs = partner ?? FRUITS[me.suggested];
   const reduced = useReducedMotion();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const count = useCountUp(days, reduced);
-  const finalText = formatNumber(days);
-  const layout = festivalLayout(finalText, width, height, insets);
+  const count = useCountUp(typeof subject === 'number' ? subject : 0, reduced);
+  const finalText = typeof subject === 'number' ? formatNumber(subject) : subject;
+  const layout = festivalLayout(finalText, width, height, insets, line !== null);
   const ink = inkOver(me.hex, theirs.hex);
-  const unit = days === 1 ? 'día' : 'días';
+  // Al revés del número, para que un corazón que pasa por detrás no lo ensucie.
+  const heartColor = ink === colors.ink ? colors.bg : colors.ink;
 
   useEffect(() => {
     haptic.success();
@@ -94,7 +107,7 @@ function Festival({
         side === 'left' ? leftStyle : rightStyle,
       ]}
     >
-      <MascotFace face="happy" side={side} height={layout.faceHeight} />
+      <MascotFace face={festivity.face} side={side} height={layout.faceHeight} />
     </Animated.View>
   );
 
@@ -113,9 +126,36 @@ function Festival({
         {panel('left')}
         {panel('right')}
       </View>
-      {reduced ? null : <Confetti />}
+      {reduced ? null : <Confetti hearts={festivity.confetti === 'hearts' ? heartColor : null} />}
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: layout.bottom }}>
-        <View accessible accessibilityLabel={`${finalText} ${unit} juntos`}>
+        <View
+          accessible
+          accessibilityLabel={`${line ? `${line}. ` : ''}${finalText} ${left} ${right}`}
+        >
+          {line ? (
+            // Globito en Tinta: el texto cruza la rendija y así se lee sobre cualquier par de frutas.
+            <View
+              style={{
+                alignSelf: 'center',
+                maxWidth: '100%',
+                height: LINE_HEIGHT,
+                marginBottom: LINE_GAP,
+                paddingHorizontal: 18,
+                justifyContent: 'center',
+                borderRadius: radius.pill,
+                backgroundColor: colors.ink,
+              }}
+            >
+              <Text
+                variant="ui"
+                allowFontScaling={false}
+                numberOfLines={1}
+                style={{ color: colors.bg }}
+              >
+                {line}
+              </Text>
+            </View>
+          ) : null}
           <Text
             allowFontScaling={false}
             numberOfLines={1}
@@ -124,19 +164,19 @@ function Festival({
               {
                 textAlign: 'center',
                 fontSize: layout.numberSize,
-                lineHeight: Math.round(layout.numberSize * 0.95),
+                lineHeight: layout.numberLine,
                 letterSpacing: -layout.numberSize * 0.05,
               },
             ]}
           >
-            {formatNumber(count)}
+            {typeof subject === 'number' ? formatNumber(count) : subject}
           </Text>
           <View style={{ flexDirection: 'row', gap: 32, marginTop: 4, marginBottom: 36 }}>
             <Text allowFontScaling={false} style={[word, { textAlign: 'right' }]}>
-              {unit}
+              {left}
             </Text>
             <Text allowFontScaling={false} style={word}>
-              juntos
+              {right}
             </Text>
           </View>
         </View>
@@ -149,21 +189,23 @@ function Festival({
   );
 }
 
-/** Festejo de días juntos a pantalla completa. Se ve igual en claro y en oscuro. */
+/** Festejo a pantalla completa (días juntos, día de verse…). Se ve igual en claro y en oscuro. */
 export function TogetherScreen() {
-  const { summary, isLoading, leave, router } = useTogether();
-  const counting = summary.state === 'counting';
+  const { festivity, isLoading, leave, router } = useFestivity();
+  const missing = !isLoading && festivity === null;
 
   useEffect(() => {
-    if (!isLoading && !counting) leave();
-  }, [isLoading, counting, leave]);
+    if (missing) leave();
+  }, [missing, leave]);
 
   return (
     <ThemeProvider scheme="light">
-      {summary.state === 'counting' ? (
+      {festivity ? (
         <Festival
-          days={summary.days}
-          onShare={() => router.push('/together/share')}
+          festivity={festivity}
+          onShare={() =>
+            router.push({ pathname: '/share', params: shareCardParams(festivity.share) })
+          }
           onBack={leave}
         />
       ) : null}

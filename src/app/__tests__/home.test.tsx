@@ -9,7 +9,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, navigate: jest.fn() }),
   useIsFocused: () => true,
 }));
-jest.mock('@/features/together', () => ({ useDayMilestone: jest.fn() }));
+jest.mock('@/features/together', () => ({ useCelebrations: jest.fn() }));
 
 let mockPhase: unknown = { phase: 'apart', last: null, daysSince: null };
 let mockPartnerAnswered = true;

@@ -26,9 +26,9 @@ import { LOVE_QUIZ, useLoveLanguages } from '@/features/love-languages';
 import { useOnThisDay } from '@/features/memories';
 import { MoodSheet, useMoodRealtime, useMoods } from '@/features/mood';
 import { usePushSoftAsk } from '@/features/notifications';
-import { PendingForMeCard, useDailyQuestion } from '@/features/questions';
+import { PendingForMeCard, useDailyQuestion, useStreak } from '@/features/questions';
 import { groupActive, useActiveStories } from '@/features/stories';
-import { useDayMilestone } from '@/features/together';
+import { useCelebrations } from '@/features/together';
 import { UpdateNotice } from '@/features/updates';
 import { FRUITS } from '@/lib/fruits';
 import { haptic } from '@/lib/haptics';
@@ -104,14 +104,25 @@ export default function HomeScreen() {
 
   const anniversary = couple?.anniversary_date ?? null;
   const summary = useMemo(() => homeSummary(anniversary, today), [anniversary, today]);
-  useDayMilestone(summary, today);
   const {
     phase,
     justEnded,
     countdowns,
+    visits,
     isLoading: visitsLoading,
     refetch: refetchEvents,
   } = useCountdowns();
+  const { streak, isLoading: streakLoading } = useStreak();
+  // Se contestó hoy, pero la pregunta aún no llega completa: "Ya están los dos" va antes que el récord.
+  const cardBehind = !!streak?.today_done && !!card && stage !== 'both';
+  useCelebrations({
+    coupleId: couple?.id ?? null,
+    anniversary,
+    today,
+    visits,
+    streak,
+    ready: active && !sheetOpen && !visitsLoading && !streakLoading && !cardBehind,
+  });
 
   const { lists, refetch: refetchLists } = useLists();
   useListsRealtime();

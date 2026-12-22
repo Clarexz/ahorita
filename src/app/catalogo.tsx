@@ -618,6 +618,14 @@ function Catalog({ pair, onPair }: { pair: PairKey; onPair: (p: PairKey) => void
                 scale={0.3}
                 meName="Ximena"
                 partnerName="Diego"
+                data={{ kind: 'visit', waited: 41 }}
+              />
+            </View>
+            <View style={{ borderWidth: 1, borderColor: colors.line, alignSelf: 'flex-start' }}>
+              <ShareCard
+                scale={0.3}
+                meName="Ximena"
+                partnerName="Diego"
                 data={{ kind: 'together', days: 1284, breakdown: '3 años, 6 meses y 2 días' }}
               />
             </View>

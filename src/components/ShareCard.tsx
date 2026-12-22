@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { displayLineRatio } from '@/lib/displayLine';
 import { shareCardCopy, type ShareCardData } from '@/lib/shareCard';
 import { shareCardColors, type ShareCardStyle } from '@/lib/shareCardStyle';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -60,7 +61,7 @@ function Canvas({ data, meName, partnerName, cardStyle = LIGHT }: Omit<Props, 's
   // baja debajo en vez de ir al lado.
   const digits = copy.value.length;
   const numberSize = digits <= 3 ? NUMBER_SIZE : digits === 4 ? 300 : digits === 5 ? 250 : 200;
-  const inline = digits <= 3;
+  const inline = digits <= 3 && !copy.stacked;
 
   return (
     <View
@@ -123,7 +124,7 @@ function Canvas({ data, meName, partnerName, cardStyle = LIGHT }: Omit<Props, 's
             style={{
               ...inkStyle,
               fontSize: numberSize,
-              lineHeight: numberSize * 0.95,
+              lineHeight: numberSize * displayLineRatio(copy.value),
               letterSpacing: -numberSize * 0.03,
             }}
           >

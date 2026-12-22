@@ -8,6 +8,9 @@ import { ThemeProvider } from '@/theme';
 import StatsRoute from '../stats';
 
 const mockPush = jest.fn();
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 jest.mock('expo-router', () => ({
   useRouter: () => ({
     push: mockPush,
@@ -133,6 +136,11 @@ describe('Estadísticas', () => {
     expect(screen.getByText('8 stories y 15 moods compartidos')).toBeTruthy();
     await fireEvent.press(screen.getAllByText('Ver calendario')[0]);
     expect(mockPush).toHaveBeenCalledWith('/visits');
+    await fireEvent.press(screen.getByRole('button', { name: 'Compartir' }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/share',
+      params: { kind: 'streak', days: expect.any(String) },
+    });
   });
 
   it('con ceros usa copy amable y deja ir al test', async () => {

@@ -1,4 +1,10 @@
-import { daysLabel, shareCardCopy } from '../shareCard';
+import {
+  daysLabel,
+  parseShareCardParams,
+  shareCardCopy,
+  shareCardParams,
+  type ShareCardData,
+} from '../shareCard';
 
 describe('daysLabel', () => {
   it('singular y plural', () => {
@@ -62,5 +68,54 @@ describe('shareCardCopy', () => {
     expect(
       shareCardCopy({ kind: 'game', pct: 140, matches: 1, total: 1, gameName: 'X' }).value,
     ).toBe('100');
+  });
+
+  it('récord: lo dice la etiqueta y el texto', () => {
+    const c = shareCardCopy({ kind: 'streak', days: 12, record: true });
+    expect(c.label).toBe('Récord de racha');
+    expect(c.text).toBe('Llevamos 12 días contestando juntos, nuestro récord. Hecho en ahorita.');
+  });
+
+  it('día de verse: con y sin espera', () => {
+    const c = shareCardCopy({ kind: 'visit', waited: 41 });
+    expect([c.value, c.unit, c.stacked]).toEqual(['Hoy', 'nos vemos', true]);
+    expect(c.text).toBe('Hoy nos vemos después de esperar 41 días. Hecho en ahorita.');
+    expect(shareCardCopy({ kind: 'visit', waited: null }).text).toBe(
+      'Hoy nos vemos. Hecho en ahorita.',
+    );
+  });
+
+  it('aniversario y mesario', () => {
+    const year = shareCardCopy({ kind: 'anniversary', years: 1, days: 366 });
+    expect([year.value, year.unit, year.line]).toEqual(['1', 'año', '366 días juntos']);
+    const month = shareCardCopy({ kind: 'monthiversary', months: 46, days: 1402 });
+    expect([month.value, month.unit, month.line]).toEqual(['46', 'meses', '1,402 días juntos']);
+  });
+});
+
+describe('parámetros de /share', () => {
+  const cards: ShareCardData[] = [
+    { kind: 'streak', days: 12, record: false },
+    { kind: 'streak', days: 12, record: true },
+    { kind: 'together', days: 1284, breakdown: '3 años, 6 meses y 2 días' },
+    { kind: 'visit', waited: 41 },
+    { kind: 'visit', waited: null },
+    { kind: 'anniversary', years: 3, days: 1097 },
+    { kind: 'monthiversary', months: 46, days: 1402 },
+    { kind: 'game', pct: 88, matches: 7, total: 8, gameName: '¿Qué prefieres?' },
+  ];
+  it.each(cards)('ida y vuelta: $kind', (card) => {
+    expect(parseShareCardParams(shareCardParams(card))).toEqual(card);
+  });
+
+  it.each([
+    {},
+    { kind: 'otra' },
+    { kind: 'streak' },
+    { kind: 'streak', days: '-3' },
+    { kind: 'streak', days: ['1', '2'] },
+    { kind: 'game', pct: '80' },
+  ])('incompletos o raros: %j', (params) => {
+    expect(parseShareCardParams(params)).toBeNull();
   });
 });
