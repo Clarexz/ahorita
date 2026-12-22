@@ -1279,6 +1279,12 @@ servidor.
 3. Se duerme de noche (hora de cada quien) sin cambiar el mood que eligieron.
 4. Pantallas vacías y carga con la mascota (`EmptyState`, `LoadingSymbol`).
 5. Revisar que las caras del widget de mood coincidan con las nuevas de la app.
+6. **Días especiales resaltados** (pedido del usuario, 2026-12-22): cuando los días juntos caen en un
+   número distintivo —redondos (100, 200, 300…) o de cifras repetidas (111, 333, 777…)—, el número
+   de Inicio se ve distinto ese día, por ejemplo en otro color, para que se note que es especial.
+   Función pura con tests que diga si un número es especial. Por definir al empezar: cómo se resalta
+   (sin que el color parezca "de" uno de los dos), qué otros números cuentan (1234, 1221…) y si esos
+   días también abren solo el festejo, que hoy sale únicamente en los hitos de `milestoneDayCounts`.
 
 #### v0.18.2 — Celebraciones
 
