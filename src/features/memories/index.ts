@@ -29,8 +29,6 @@ export {
   MemoryDetail,
   MemoryEditor,
   MemoryCard,
-  OnThisDayCard,
-  OnThisDayCardView,
   PaperMap,
   PhotoCarousel,
   PhotoGrid,

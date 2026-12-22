@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
-import { Button, Input, Sheet, Text, useToast } from '@/components';
+import { Button, Input, MascotFace, Sheet, Text, useToast } from '@/components';
 import { errorMessage } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
-import { MOOD_NOTE_MAX, MOOD_OPTIONS } from '@/lib/mood';
+import { MASCOT_MOODS } from '@/lib/mascot';
+import { MOOD_NOTE_MAX } from '@/lib/mood';
 import { useTheme } from '@/theme';
 
 import type { Mood } from '../api';
@@ -15,27 +16,39 @@ type Props = {
   onClose: () => void;
   /** Mi mood actual: se preselecciona el emoji; el mensaje siempre arranca vacío. */
   current?: Mood | null;
+  /** Para "Un mensajito para …". */
+  partnerName?: string;
+  /** Al compartirlo (Inicio hace actuar mi mitad de la mascota). */
+  onShared?: () => void;
 };
+
+/** Con columnas más angostas que esto, "Apapachable" no cabe a 14: baja a 12. */
+const NARROW_WIDTH = 392;
 
 function MoodForm({
   current,
+  partnerName,
   onSubmit,
 }: {
   current?: Mood | null;
+  partnerName?: string;
   onSubmit: (value: { emoji: string; note: string }) => void;
 }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, fruit } = useTheme();
+  const { width } = useWindowDimensions();
+  const narrow = width < NARROW_WIDTH;
+  const tiny = width < 344;
   const [emoji, setEmoji] = useState(current?.emoji ?? '');
   // El mensaje arranca vacío cada vez que se abre: el anterior no se arrastra.
   const [note, setNote] = useState('');
 
   return (
     <View style={{ gap: spacing.lg }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs }}>
-        {MOOD_OPTIONS.map((option) => {
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.lg }}>
+        {MASCOT_MOODS.map((option) => {
           const selected = option.emoji === emoji;
           return (
-            <View key={option.emoji} style={{ width: '25%', padding: spacing.xs }}>
+            <View key={option.emoji} style={{ width: '25%', paddingHorizontal: spacing.xxs }}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={option.label}
@@ -45,30 +58,27 @@ function MoodForm({
                   setEmoji(option.emoji);
                 }}
                 style={({ pressed }) => ({
-                  minHeight: 92,
+                  minHeight: 96,
+                  flexGrow: 1,
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  paddingVertical: spacing.sm,
-                  gap: spacing.xxs,
+                  paddingTop: 10,
+                  paddingBottom: spacing.xs,
+                  gap: 5,
                   borderRadius: radius.md,
-                  backgroundColor: colors.surface,
-                  borderWidth: 2,
-                  borderColor: selected ? colors.ink : 'transparent',
+                  backgroundColor: selected ? colors.surface2 : 'transparent',
                   opacity: pressed ? 0.7 : 1,
                 })}
               >
+                <MascotFace face={option.face} height={47} fruit={fruit.me} />
                 <Text
-                  variant="h2"
-                  maxFontSizeMultiplier={1.2}
-                  style={{ fontSize: 32, lineHeight: 38 }}
-                >
-                  {option.emoji}
-                </Text>
-                <Text
-                  variant="note"
-                  tone="muted"
+                  variant="ui"
                   numberOfLines={2}
-                  style={{ fontSize: 12, lineHeight: 15, textAlign: 'center' }}
+                  maxFontSizeMultiplier={1.15}
+                  style={{
+                    fontSize: tiny ? 11 : narrow ? 12 : 14,
+                    lineHeight: narrow ? 14 : 16,
+                    textAlign: 'center',
+                  }}
                 >
                   {option.label}
                 </Text>
@@ -83,6 +93,7 @@ function MoodForm({
           value={note}
           onChangeText={setNote}
           maxLength={MOOD_NOTE_MAX}
+          placeholder={partnerName ? `Un mensajito para ${partnerName}` : undefined}
           returnKeyType="done"
         />
         <Text variant="note" tone="muted" style={{ textAlign: 'right' }}>
@@ -99,8 +110,8 @@ function MoodForm({
   );
 }
 
-/** Selector de mood: rejilla 4×4 en `surface` + nota opcional sobre un `Sheet` (DISENO §7). */
-export function MoodSheet({ visible, onClose, current }: Props) {
+/** Selector de mood: las 16 medias caras en 4 columnas y un mensaje opcional (DISENO §7). */
+export function MoodSheet({ visible, onClose, current, partnerName, onShared }: Props) {
   const toast = useToast();
   const setMood = useSetMood();
   // Cada apertura es un formulario nuevo (mensaje vacío), aunque el Sheet siga montado al cerrar.
@@ -120,11 +131,12 @@ export function MoodSheet({ visible, onClose, current }: Props) {
     });
     haptic.light();
     onClose();
+    onShared?.();
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="¿Cómo te sientes?">
-      <MoodForm key={openCount} current={current} onSubmit={submit} />
+    <Sheet visible={visible} onClose={onClose} title="¿Cómo andas?">
+      <MoodForm key={openCount} current={current} partnerName={partnerName} onSubmit={submit} />
     </Sheet>
   );
 }

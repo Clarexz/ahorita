@@ -37,14 +37,19 @@ export function PendingForMeCard({ partnerName, variant = 'list' }: Props) {
 
   if (variant === 'compact') {
     return (
-      <Card tone="partner" style={{ padding: 20, gap: spacing.sm }}>
+      <Card style={{ padding: 20, gap: spacing.sm }}>
         {header}
         <Text variant="body">{line}</Text>
         <Text variant="bodyStrong" numberOfLines={3}>
           {first.question.text}
         </Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
-          <Button title="Contestar" size="sm" onPress={() => open(first.question.id)} />
+          <Button
+            title="Contestar"
+            variant="secondary"
+            size="sm"
+            onPress={() => open(first.question.id)}
+          />
           {pending.length > 1 ? (
             <Button
               title="Ver todas"

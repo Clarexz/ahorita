@@ -4,7 +4,6 @@ import {
   firstSpecial,
   plannedValue,
   showAfterVisitPrompt,
-  specialLine,
   togetherNote,
 } from '../nextTime';
 
@@ -37,10 +36,7 @@ describe('nextTime', () => {
     expect(apartNote(1)).toBe('Llevan 1 día sin verse.');
     expect(apartNote(null)).toMatch(/primera visita/);
   });
-  it('specialLine y firstSpecial', () => {
-    expect(specialLine(cd({}))).toBe('Mesario en 28 días');
-    expect(specialLine(cd({ daysUntil: 1 }))).toBe('Mesario mañana');
-    expect(specialLine(cd({ daysUntil: 0 }))).toBe('Mesario hoy');
+  it('firstSpecial', () => {
     const v = cd({ kind: 'visit', key: 'visit:1' });
     expect(firstSpecial([v, cd({})])?.title).toBe('Mesario');
     expect(firstSpecial([v])).toBeNull();

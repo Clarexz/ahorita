@@ -13,6 +13,7 @@ import { captureRef } from 'react-native-view-shot';
 import { SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH, ShareCard, useToast } from '@/components';
 import { useNames } from '@/features/games/components/useNames';
 import { shareCardCopy, type ShareCardData } from '@/lib/shareCard';
+import type { ShareCardStyle } from '@/lib/shareCardStyle';
 
 const SHARE_ERROR = 'No pudimos armar la imagen. Intenta otra vez en un momento.';
 const NO_SHARE = 'Tu celular no deja compartir desde aquí. Prueba desde la app.';
@@ -26,7 +27,7 @@ function nextFrame(): Promise<void> {
 
 export type UseShareCard = {
   /** Arma la tarjeta, la captura a PNG y abre la hoja de compartir del sistema. */
-  share: (data: ShareCardData) => Promise<void>;
+  share: (data: ShareCardData, style?: ShareCardStyle) => Promise<void>;
   /** Montar una vez en la pantalla: es la tarjeta fuera de pantalla que se captura. */
   host: ReactElement | null;
   sharing: boolean;
@@ -39,7 +40,7 @@ export type UseShareCard = {
 export function useShareCard(): UseShareCard {
   const toast = useToast();
   const { meName, partnerName } = useNames();
-  const [data, setData] = useState<ShareCardData | null>(null);
+  const [card, setCard] = useState<{ data: ShareCardData; style?: ShareCardStyle } | null>(null);
   const ref = useRef<ComponentRef<typeof View>>(null);
   const busy = useRef(false);
   const alive = useRef(true);
@@ -51,7 +52,7 @@ export function useShareCard(): UseShareCard {
   }, []);
 
   const share = useCallback(
-    async (next: ShareCardData) => {
+    async (next: ShareCardData, style?: ShareCardStyle) => {
       if (busy.current) return;
       busy.current = true;
       const copy = shareCardCopy(next);
@@ -65,7 +66,7 @@ export function useShareCard(): UseShareCard {
           }
           return;
         }
-        setData(next);
+        setCard({ data: next, style });
         await nextFrame();
         if (!ref.current) throw new Error('share card not mounted');
         const uri = await captureRef(ref, {
@@ -80,13 +81,13 @@ export function useShareCard(): UseShareCard {
         toast.show({ message: SHARE_ERROR, tone: 'danger' });
       } finally {
         busy.current = false;
-        if (alive.current) setData(null);
+        if (alive.current) setCard(null);
       }
     },
     [toast],
   );
 
-  const host = data ? (
+  const host = card ? (
     <View
       ref={ref}
       collapsable={false}
@@ -101,9 +102,14 @@ export function useShareCard(): UseShareCard {
         height: SHARE_CARD_HEIGHT,
       }}
     >
-      <ShareCard data={data} meName={meName} partnerName={partnerName} />
+      <ShareCard
+        data={card.data}
+        cardStyle={card.style}
+        meName={meName}
+        partnerName={partnerName}
+      />
     </View>
   ) : null;
 
-  return { share, host, sharing: data !== null };
+  return { share, host, sharing: card !== null };
 }

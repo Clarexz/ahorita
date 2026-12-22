@@ -810,6 +810,48 @@ export const SCENARIOS = {
     routes: ['/widgets'],
   },
 
+  // Festejo de días juntos y tarjeta para compartir (v0.18).
+  together: {
+    prefix: 'together',
+    me: profiles.me,
+    partner: profiles.partner,
+    members: [member(ME_ID), member(PARTNER_ID)],
+    routes: ['/together', '/together/share'],
+    actions: {
+      '/together': async (page) => {
+        await page.waitForTimeout(1500);
+      },
+    },
+  },
+  together_mitades: {
+    prefix: 'together-mitades',
+    me: profiles.me,
+    partner: profiles.partner,
+    members: [member(ME_ID), member(PARTNER_ID)],
+    routes: ['/together/share'],
+    actions: {
+      '/together/share': async (page) => {
+        await page.getByRole('button', { name: 'Mitades' }).click();
+        await page.getByRole('button', { name: 'Diagonal' }).click();
+        await page.waitForTimeout(400);
+      },
+    },
+  },
+  together_color: {
+    prefix: 'together-color',
+    me: profiles.me,
+    partner: profiles.partner,
+    members: [member(ME_ID), member(PARTNER_ID)],
+    routes: ['/together/share'],
+    actions: {
+      '/together/share': async (page) => {
+        await page.getByRole('button', { name: 'Color' }).click();
+        await page.getByRole('button', { name: 'Uva', exact: true }).click();
+        await page.waitForTimeout(400);
+      },
+    },
+  },
+
   // Stories (Fase 6): pestaña con la pareja sin ver y las mías (prefijo `stories-`).
   stories_pestana: {
     prefix: 'stories',
@@ -1835,7 +1877,7 @@ export const SCENARIOS = {
     dailyError: { code: 'P0001', message: 'no_questions', details: null, hint: null },
     routes: ['/question'],
   },
-  // Contesto y completo el día: celebración (se captura a media animación).
+  // Contesto y completo el día: corre la cortina y quedan las dos en fruta sólida con la racha.
   pregunta_celebracion: {
     prefix: 'pregunta-celebra',
     me: profiles.me,
@@ -1850,7 +1892,7 @@ export const SCENARIOS = {
       '/question': async (page) => {
         await page.getByLabel('Tu respuesta').fill('Cualquiera de Soda Stereo, sin pensarlo.');
         await page.getByRole('button', { name: 'Contestar' }).click();
-        await page.waitForTimeout(1100);
+        await page.waitForTimeout(1800);
       },
     },
   },
@@ -1883,7 +1925,7 @@ export const SCENARIOS = {
     routes: ['/'],
     actions: {
       '/': async (page) => {
-        await page.getByRole('button', { name: /Alita/ }).first().click();
+        await page.getByLabel(/^Tu mitad/).click();
         await page.waitForTimeout(900);
       },
     },
@@ -2162,51 +2204,84 @@ export const SCENARIOS = {
       },
     },
   },
-  // Fase 12A, Inicio completo: cuenta regresiva, pregunta, racha, mood y story nueva (prefijo `inicio-completo`).
+  // v0.18, Inicio en cada momento de la visita (prefijo `inicio-…`).
   ...(() => {
     const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-    const visit = {
+    const visit = (from, to, extra = {}) => ({
       id: 'bbbbbbbb-bbbb-4bbb-8bbb-000000000099',
       couple_id: COUPLE_ID,
       created_by: ME_ID,
-      kind: 'visit',
-      title: 'Nos vemos en Guadalajara',
-      emoji: '✈️',
-      date: day(12),
-      recurring_yearly: false,
+      start_date: day(from),
+      end_date: to === null ? null : day(to),
+      title: null,
+      emoji: null,
+      place: 'Guadalajara',
       note: null,
       created_at: new Date(Date.now() - 20 * 86_400_000).toISOString(),
       updated_at: '2026-10-01T12:00:00Z',
-    };
-    const base = {
+      ...extra,
+    });
+    const home = (prefix, visits, extra = {}) => ({
+      prefix,
       me: profiles.me,
       partner: profiles.partner,
       members: [member(ME_ID), member(PARTNER_ID)],
       stories: sampleStories,
+      moods: sampleMoods,
       daily: () => todayCard('unanswered_partner_done'),
       streak: () => streakWith(47, 47, []),
+      routes: ['/'],
       rest: (path, { route, json }) =>
-        path === '/rest/v1/events' ? json(route, [visit]) : undefined,
-    };
+        path === '/rest/v1/visits' ? json(route, visits) : undefined,
+      ...extra,
+    });
+    const long = 'Me acordé de ti en el súper porque vi las galletas que te gustan. Te traje unas.';
+    const planned = [visit(12, 19)];
     return {
-      inicio_completo: {
-        prefix: 'inicio-completo',
-        ...base,
-        moods: () => sampleMoods().filter((m) => m.user_id === PARTNER_ID),
-        routes: ['/'],
-      },
-      inicio_completo_mood: {
-        prefix: 'inicio-completo-hoja',
-        ...base,
-        moods: () => sampleMoods().filter((m) => m.user_id === PARTNER_ID),
-        routes: ['/'],
+      inicio_completo: home('inicio-completo', planned),
+      inicio_completo_mood: home('inicio-completo-hoja', planned, {
         actions: {
           '/': async (page) => {
-            await page.getByLabel('¿Y tú? Toca para elegir tu mood').click();
+            await page.getByLabel(/^Tu mitad/).click();
             await page.waitForTimeout(900);
           },
         },
-      },
+      }),
+      inicio_reaccion: home('inicio-reaccion', planned, {
+        actions: {
+          '/': async (page) => {
+            await page.getByLabel(/^La mitad de/).click();
+            await page.waitForTimeout(1500);
+          },
+        },
+      }),
+      inicio_juntos: home('inicio-juntos', [visit(-2, 4, { title: 'Vacaciones', emoji: '💋' })]),
+      inicio_como_les_fue: home('inicio-despues', [
+        visit(-9, -1, { title: 'Vacaciones', emoji: '💋' }),
+      ]),
+      // Celular angosto con todo largo: nombre, mensajes de 80, visita lejana con nombre.
+      inicio_angosto: home(
+        'inicio-angosto',
+        [visit(340, 350, { title: 'La boda de mi prima en Aguascalientes', emoji: '💒' })],
+        {
+          width: 320,
+          partner: { ...profiles.partner, display_name: 'Maximiliano Alejandro' },
+          moods: () => [
+            { ...sampleMoods()[0], note: long },
+            { ...sampleMoods()[1], emoji: '😫', note: long },
+          ],
+          routes: ['/'],
+        },
+      ),
+      inicio_angosto_mood: home('inicio-angosto-hoja', planned, {
+        width: 320,
+        actions: {
+          '/': async (page) => {
+            await page.getByLabel(/^Tu mitad/).click();
+            await page.waitForTimeout(900);
+          },
+        },
+      }),
     };
   })(),
   // Pregunta del día con la respuesta de tu pareja cerrada (antes de contestar).

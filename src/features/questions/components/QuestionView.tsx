@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Keyboard, Pressable, View } from 'react-native';
 import {
   KeyboardAwareScrollView,
   useReanimatedKeyboardAnimation,
@@ -10,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   AnswerCard,
-  ArrivalOverlay,
+  AnswerCurtain,
   Button,
   Chip,
   FruitDot,
@@ -24,12 +25,14 @@ import { useToast } from '@/components/Toast';
 import { useCouple, useToday } from '@/features/couple';
 import type { AudioDraft } from '@/lib/audio';
 import { errorMessage } from '@/lib/errors';
+import type { Fruit } from '@/lib/fruits';
 import { nudgeCountText } from '@/lib/nudges';
 import { haptic } from '@/lib/haptics';
 import { sameChoice } from '@/lib/questionCopy';
-import { answerDisplay } from '@/lib/questionsView';
+import { answerDisplay, streakDaysLabel } from '@/lib/questionsView';
 import {
   ANSWER_MAX_LENGTH,
+  cardState,
   CHOICE_NOTE_MAX_LENGTH,
   OTHER_CHOICE,
   validateAnswerInput,
@@ -50,13 +53,22 @@ import { StreakChip } from './StreakChip';
 import { usePairFruits } from './usePairFruits';
 
 const LONG_QUESTION_CHARS = 140;
+/** Lo que necesita la cortina para verse (su carita). */
+const CURTAIN_ROOM = 264;
 
 type AnswerValue = { text: string | null; choice: number | null; audio: AudioDraft | null };
 
 /** Audio de una respuesta guardada (si lo tiene), para el `AnswerCard`. */
-function answerAudio(answer: AnswerInfo, label: string) {
+function answerAudio(answer: AnswerInfo, label: string, onFruit?: Fruit) {
   if (!answer.audio_path || !answer.audio_ms) return undefined;
-  return <AnswerAudio path={answer.audio_path} durationMs={answer.audio_ms} label={label} />;
+  return (
+    <AnswerAudio
+      path={answer.audio_path}
+      durationMs={answer.audio_ms}
+      label={label}
+      onFruit={onFruit}
+    />
+  );
 }
 
 type FormProps = {
@@ -200,41 +212,65 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { me, partner } = useCouple();
-  const { timeZone } = useToday();
+  const { today, timeZone } = useToday();
   const fruits = usePairFruits();
   const submit = useSubmitAnswer();
   const remove = useDeleteAnswer();
   const { streak } = useStreak();
-  const celebrate = useCelebrationStore((s) => s.celebrate);
+  const claim = useCelebrationStore((s) => s.claim);
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   const [editing, setEditing] = useState(false);
-  const [justRevealed, setJustRevealed] = useState(false);
-  const [arrived, setArrived] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const { question, mine } = card;
   const partnerName = partner?.nickname || partner?.display_name || 'Tu pareja';
-  const partnerOpen = !!mine && card.partner_answered && !!card.partner;
   const showForm = !mine || editing;
   const long = Array.from(question.text).length > LONG_QUESTION_CHARS;
   const nudge = useQuestionNudge(question.id);
   const nudgeText = nudgeCountText(nudge.count, partnerName);
 
+  // La cortina corre una vez, cuando la tarjeta pasa a "contestada por los dos" estando aquí:
+  // nunca al abrir una ya completa ni al editar. Se decide al pintar, no en un efecto, para que
+  // las respuestas no se asomen ni un cuadro.
+  const complete = cardState(card) === 'both';
+  const [wasComplete, setWasComplete] = useState(complete);
+  const [curtain, setCurtain] = useState<'closing' | 'covered' | null>(null);
+  if (complete !== wasComplete) {
+    setWasComplete(complete);
+    setCurtain(complete && !editing ? 'closing' : null);
+  }
+  const revealed = complete && curtain !== 'closing';
+  const onCovered = useCallback(() => setCurtain((c) => (c ? 'covered' : c)), []);
+  const onCurtainDone = useCallback(() => setCurtain(null), []);
+
+  useFocusEffect(useCallback(() => claim(question.id), [claim, question.id]));
+
+  // Al cerrarse la cortina, las tarjetas tienen que estar a la vista.
+  const cardsY = useRef(0);
+  const viewHeight = useRef(0);
+  const running = curtain !== null;
+  useEffect(() => {
+    if (!running) return;
+    Keyboard.dismiss();
+    const timer = setTimeout(() => {
+      const y = cardsY.current;
+      const fits = y + CURTAIN_ROOM <= viewHeight.current;
+      scrollRef.current?.scrollTo?.({ y: fits ? 0 : Math.max(0, y - spacing.lg), animated: true });
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [running, spacing.lg]);
+
+  // La racha grande sale con las dos respuestas de hoy; entonces sobra el chip de arriba.
+  const streakDays = card.day && streak && streak.current > 0 ? streak.current : 0;
+  const bigStreak = streakDays > 0 && complete && card.day === today;
+
   const onSubmit = async (value: AnswerValue) => {
     try {
       const result = await submit.mutateAsync({ question, ...value });
       setEditing(false);
-      const both = result.card.partner_answered;
-      if (both) setJustRevealed(true);
-      if (result.justCompleted && result.card.day) {
-        // Las dos mitades llegan (ArrivalOverlay global, con la racha nueva).
-        celebrate();
-      } else if (both && !editing) {
-        setArrived(true);
-      } else {
-        haptic.light();
-      }
+      // Si con esto se abren las dos, la háptica la pone la cortina al abrirse.
+      if (editing || !result.card.partner_answered) haptic.light();
     } catch (e) {
       toast.show({ message: errorMessage(e), tone: 'danger' });
     }
@@ -246,7 +282,6 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
       await remove.mutateAsync(question.id);
       setConfirming(false);
       setEditing(false);
-      setJustRevealed(false);
       toast.show({ message: 'Listo, la borramos. Puedes volver a contestar.', tone: 'info' });
     } catch (e) {
       setDeleteError(errorMessage(e));
@@ -262,7 +297,44 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
     });
   };
 
-  const matched = question.type === 'choice' && partnerOpen && sameChoice(card);
+  const matched = question.type === 'choice' && complete && sameChoice(card);
+
+  const partnerCard = card.partner ? (
+    <AnswerCard
+      solid
+      grow
+      fruit={fruits.partner}
+      name={partnerName}
+      text={answerDisplay(card.partner, question)}
+      audio={answerAudio(card.partner, `Audio de ${partnerName}`, fruits.partner)}
+    />
+  ) : null;
+
+  const form = (
+    <AnswerForm
+      key={editing ? 'edit' : 'new'}
+      question={question}
+      initial={editing ? mine : null}
+      submitting={submit.isPending}
+      submitLabel={editing ? 'Guardar cambios' : 'Contestar'}
+      onSubmit={onSubmit}
+      onCancel={editing ? () => setEditing(false) : undefined}
+    />
+  );
+
+  const myActions = (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+      <Button title="Editar" variant="ghost" onPress={() => setEditing(true)} />
+      <Button
+        title="Borrar mi respuesta"
+        variant="ghost"
+        onPress={() => {
+          setDeleteError(null);
+          setConfirming(true);
+        }}
+      />
+    </View>
+  );
 
   // Debajo de la vista ya están la barra de navegación (safe area) y el padding inferior de
   // `Screen` (`spacing.xl`, `/question` no usa `floating`): eso no hace falta subirlo.
@@ -286,6 +358,9 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
         style={{ flex: 1 }}
         contentContainerStyle={{ gap: spacing.xl, paddingBottom: spacing.xl }}
         keyboardShouldPersistTaps="handled"
+        onLayout={(e) => {
+          viewHeight.current = e.nativeEvent.layout.height;
+        }}
       >
         {/* Encabezado */}
         <View style={{ gap: spacing.lg }}>
@@ -300,7 +375,7 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
             <Text variant="label" tone="muted">
               {card.day ? 'Pregunta del día' : 'Pregunta extra'}
             </Text>
-            {card.day && streak && streak.current > 0 ? <StreakChip days={streak.current} /> : null}
+            {streakDays > 0 && !bigStreak ? <StreakChip days={streakDays} /> : null}
           </View>
           <Text variant={long ? 'h3' : 'h2'} accessibilityRole="header">
             {question.text}
@@ -308,58 +383,90 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
           <Chip label={question.category_name} />
         </View>
 
-        {/* Tu pareja: cerrada hasta que contestes */}
-        {partnerOpen && card.partner ? (
-          <AnswerCard
-            fruit={fruits.partner}
-            name={partnerName}
-            text={answerDisplay(card.partner, question)}
-            audio={answerAudio(card.partner, `Audio de ${partnerName}`)}
-            reveal={justRevealed}
-          />
-        ) : card.partner_answered ? (
-          <AnswerCard
-            fruit={fruits.partner}
-            name={`${partnerName} ya contestó`}
-            locked
-            lockedText="Se abre cuando contestes."
-          />
-        ) : null}
-
-        {matched ? <Notice tone="success">Pusieron lo mismo.</Notice> : null}
-
-        {/* Lo tuyo */}
-        {showForm ? (
-          <AnswerForm
-            key={editing ? 'edit' : 'new'}
-            question={question}
-            initial={editing ? mine : null}
-            submitting={submit.isPending}
-            submitLabel={editing ? 'Guardar cambios' : 'Contestar'}
-            onSubmit={onSubmit}
-            onCancel={editing ? () => setEditing(false) : undefined}
-          />
-        ) : mine ? (
-          <View style={{ gap: spacing.md }}>
-            <AnswerCard
-              fruit={fruits.me}
-              name="Tú"
-              text={answerDisplay(mine, question)}
-              audio={answerAudio(mine, 'Tu audio')}
-            />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
-              <Button title="Editar" variant="ghost" onPress={() => setEditing(true)} />
-              <Button
-                title="Borrar mi respuesta"
-                variant="ghost"
-                onPress={() => {
-                  setDeleteError(null);
-                  setConfirming(true);
-                }}
-              />
-            </View>
+        {complete ? (
+          // Ya están los dos: la tuya y la suya en fruta sólida, bajo la cortina.
+          <View
+            style={{ gap: spacing.md }}
+            onLayout={(e) => {
+              cardsY.current = e.nativeEvent.layout.y;
+            }}
+          >
+            {editing ? null : (
+              <AnswerCurtain
+                active={curtain !== null}
+                left={fruits.me}
+                right={fruits.partner}
+                onCovered={onCovered}
+                onDone={onCurtainDone}
+              >
+                {mine ? (
+                  <AnswerCard
+                    solid
+                    grow
+                    fruit={fruits.me}
+                    name="Tú"
+                    text={answerDisplay(mine, question)}
+                    audio={answerAudio(mine, 'Tu audio', fruits.me)}
+                  />
+                ) : null}
+                {partnerCard}
+              </AnswerCurtain>
+            )}
+            {editing ? (
+              <>
+                {partnerCard}
+                {form}
+              </>
+            ) : revealed ? (
+              <>
+                {matched ? <Notice tone="success">Pusieron lo mismo.</Notice> : null}
+                {myActions}
+                {bigStreak ? (
+                  <View
+                    accessible
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      alignItems: 'baseline',
+                      gap: spacing.sm,
+                      marginTop: spacing.sm,
+                    }}
+                  >
+                    <Text variant="display">{streakDays}</Text>
+                    <Text variant="ui">{streakDaysLabel(streakDays)}</Text>
+                  </View>
+                ) : null}
+              </>
+            ) : null}
           </View>
-        ) : null}
+        ) : (
+          <>
+            {/* Tu pareja: cerrada hasta que contestes */}
+            {card.partner_answered ? (
+              <AnswerCard
+                fruit={fruits.partner}
+                name={`${partnerName} ya contestó`}
+                locked
+                lockedText="Se abre cuando contestes."
+              />
+            ) : null}
+
+            {/* Lo tuyo */}
+            {showForm ? (
+              form
+            ) : mine ? (
+              <View style={{ gap: spacing.md }}>
+                <AnswerCard
+                  fruit={fruits.me}
+                  name="Tú"
+                  text={answerDisplay(mine, question)}
+                  audio={answerAudio(mine, 'Tu audio')}
+                />
+                {myActions}
+              </View>
+            ) : null}
+          </>
+        )}
 
         {/* Tu pareja todavía no contesta: un toque ("pícale") */}
         {mine && !card.partner_answered ? (
@@ -425,10 +532,6 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
           <Button title="Mejor no" variant="ghost" fullWidth onPress={() => setConfirming(false)} />
         </View>
       </Sheet>
-
-      {arrived ? (
-        <ArrivalOverlay text="Ya están los dos." onDone={() => setArrived(false)} />
-      ) : null}
     </Animated.View>
   );
 }

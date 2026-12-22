@@ -25,6 +25,13 @@ type Props = {
   lockedText?: string;
   /** Se anima al abrirse (§5): de 0.3 y +8 dp a nítida en 320 ms. */
   reveal?: boolean;
+  /**
+   * Fruta sólida (DISENO §2.2): respuestas ya abiertas. Todo va en `fruit.on`; el `AudioBubble`
+   * de `audio` recibe su propia `onFruit`.
+   */
+  solid?: boolean;
+  /** Crece para llenar el alto que le den (la altura mínima de la cortina). */
+  grow?: boolean;
 };
 
 const LOCKED_BARS = [0.92, 0.78, 0.5];
@@ -38,6 +45,8 @@ export function AnswerCard({
   locked = false,
   lockedText = 'Se abre cuando contestes.',
   reveal = false,
+  solid = false,
+  grow = false,
 }: Props) {
   const { colors, spacing, radius, motion, tint } = useTheme();
   const reduced = useReducedMotion();
@@ -49,6 +58,8 @@ export function AnswerCard({
       easing: bezierOf(motion.base),
     });
   }, [reveal, reduced, progress, motion]);
+  const { hex, on } = fruitOf(fruit);
+  const onColor = solid ? { color: on } : undefined;
   const style = useAnimatedStyle(() => ({
     opacity: 0.3 + 0.7 * progress.value,
   }));
@@ -62,7 +73,8 @@ export function AnswerCard({
       }
       style={[
         {
-          backgroundColor: tint(fruitOf(fruit)),
+          flexGrow: grow ? 1 : undefined,
+          backgroundColor: solid ? hex : tint(fruitOf(fruit)),
           borderRadius: radius.card,
           padding: spacing.lg,
           gap: spacing.sm,
@@ -71,8 +83,10 @@ export function AnswerCard({
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <FruitDot fruit={fruit} />
-        <Text variant="ui">{name}</Text>
+        {solid ? null : <FruitDot fruit={fruit} />}
+        <Text variant={solid ? 'bodyStrong' : 'ui'} style={onColor}>
+          {name}
+        </Text>
       </View>
       {locked ? (
         <View style={{ gap: spacing.sm }}>
@@ -95,7 +109,11 @@ export function AnswerCard({
         </View>
       ) : (
         <>
-          {text ? <Text variant="body">{text}</Text> : null}
+          {text ? (
+            <Text variant="body" style={onColor}>
+              {text}
+            </Text>
+          ) : null}
           {audio}
         </>
       )}

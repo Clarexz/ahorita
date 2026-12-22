@@ -27,4 +27,4 @@ export {
   useToggleListItem,
   useUpdateListItem,
 } from './hooks';
-export { HomeListsCard, ListDetail, ListEditorSheet, ListsView } from './components';
+export { ListDetail, ListEditorSheet, ListsView } from './components';

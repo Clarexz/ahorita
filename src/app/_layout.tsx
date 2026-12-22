@@ -150,6 +150,8 @@ function ThemedStack({ fontsReady }: { fontsReady: boolean }) {
             <Stack.Screen name="games/index" />
             <Stack.Screen name="game/[id]" />
             <Stack.Screen name="drawing/[id]" />
+            <Stack.Screen name="together/index" options={{ animation: 'fade' }} />
+            <Stack.Screen name="together/share" options={{ animation: 'fade' }} />
           </Stack.Protected>
           <Stack.Protected guard={stage === 'error'} redirectTo={redirectTo}>
             <Stack.Screen name="error" />

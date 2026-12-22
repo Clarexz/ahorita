@@ -7,8 +7,12 @@ import HomeScreen from '../(tabs)/index';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, navigate: jest.fn() }),
+  useIsFocused: () => true,
 }));
+jest.mock('@/features/together', () => ({ useDayMilestone: jest.fn() }));
 
+let mockPhase: unknown = { phase: 'apart', last: null, daysSince: null };
+let mockPartnerAnswered = true;
 let mockAnniversary: string | null = null;
 jest.mock('@/features/couple', () => ({
   useCouple: () => ({
@@ -41,7 +45,10 @@ jest.mock('@/features/mood', () => ({
     refetch: jest.fn(),
   }),
   useMoodRealtime: jest.fn(),
-  MoodSheet: () => null,
+  MoodSheet: ({ visible }: { visible: boolean }) => {
+    const { Text } = jest.requireActual('react-native');
+    return visible ? <Text>selector abierto</Text> : null;
+  },
 }));
 jest.mock('@/features/notifications', () => ({
   usePushSoftAsk: () => ({ visible: false, accept: jest.fn(), dismiss: jest.fn() }),
@@ -60,7 +67,7 @@ jest.mock('@/features/events', () => ({
       today: '2026-10-30',
       isLoading: false,
       featured: null,
-      phase: { phase: 'apart', last: null, daysSince: null },
+      phase: mockPhase,
       justEnded: null,
       countdowns: mockAnniversary
         ? autoCountdowns({
@@ -91,33 +98,20 @@ jest.mock('@/features/distance', () => ({
     isError: false,
     refetch: jest.fn(),
   }),
-  DistanceCardView: ({ onPress }: { onPress: () => void }) => {
-    const { Pressable, Text } = jest.requireActual('react-native');
-    return (
-      <Pressable accessibilityRole="button" onPress={onPress}>
-        <Text>Distancia en Inicio</Text>
-      </Pressable>
-    );
-  },
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-// La tarjeta compartible necesita Toast y captura de vista: no se prueba aquí.
-jest.mock('@/features/share', () => ({ ShareCardButton: () => null }));
 let mockLists: unknown[] = [];
 jest.mock('@/features/lists', () => ({
   useLists: () => ({ lists: mockLists, refetch: jest.fn() }),
   useListsRealtime: jest.fn(),
-  HomeListsCard: jest.requireActual('@/features/lists/components/HomeListsCard').HomeListsCard,
 }));
 let mockLoveOverview: unknown = null;
 jest.mock('@/features/love-languages', () => ({
   useLoveLanguages: () => ({ overview: mockLoveOverview, refetch: jest.fn() }),
-  HomeLoveLanguagesCard: jest.requireActual(
-    '@/features/love-languages/components/HomeLoveLanguagesCard',
-  ).HomeLoveLanguagesCard,
+  LOVE_QUIZ: jest.requireActual('@/features/love-languages/quiz').LOVE_QUIZ,
 }));
 jest.mock('@/features/memories', () => ({
-  OnThisDayCard: () => null,
+  useOnThisDay: () => ({ items: [] }),
   useMemories: () => ({ memories: [] }),
 }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -126,13 +120,12 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 jest.mock('@/features/updates', () => ({ UpdateNotice: () => null }));
 jest.mock('@/features/questions', () => ({
-  PairDoneChip: () => null,
   PendingForMeCard: () => null,
   useDailyQuestion: () => ({
     card: {
       question: { text: '¿Qué extrañas más?' },
       mine: null,
-      partner_answered: true,
+      partner_answered: mockPartnerAnswered,
       comment_count: 0,
     },
     isLoading: false,
@@ -157,6 +150,9 @@ describe('HomeScreen', () => {
     mockDistanceKind = 'none';
     mockLists = [];
     mockLoveOverview = null;
+    mockAnniversary = null;
+    mockPartnerAnswered = true;
+    mockPhase = { phase: 'apart', last: null, daysSince: null };
   });
 
   it('sin aniversario invita a poner la fecha', async () => {
@@ -167,93 +163,81 @@ describe('HomeScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/settings/couple');
   });
 
-  it('con aniversario muestra los días juntos y el desglose fijo al final', async () => {
+  it('los días juntos abren el festejo', async () => {
     mockAnniversary = '2023-02-14';
     await renderScreen();
     expect(screen.getByText('1,355')).toBeTruthy();
-    expect(screen.getByText('Tiempo juntos')).toBeTruthy();
-    expect(screen.getByText('3 años, 8 meses y 16 días')).toBeTruthy();
-    expect(screen.getByText('desde el 14 de febrero de 2023')).toBeTruthy();
-    expect(screen.queryByText(/Les faltan/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /1,355 días juntos/ }));
+    expect(mockPush).toHaveBeenCalledWith('/together');
   });
 
-  it('sin aniversario no hay tarjeta de tiempo juntos', async () => {
-    mockAnniversary = null;
+  it('esperando una visita: cuenta, nombre y lugar', async () => {
+    mockPhase = {
+      phase: 'planned',
+      daysUntil: 12,
+      lastEnd: null,
+      visit: {
+        id: 'v1',
+        start_date: '2026-11-11',
+        end_date: null,
+        title: 'Vacaciones',
+        emoji: '💋',
+        place: 'Guadalajara',
+      },
+    };
     await renderScreen();
-    expect(screen.queryByText('Tiempo juntos')).toBeNull();
+    expect(screen.getByText('Faltan')).toBeTruthy();
+    expect(screen.getByText('12 días')).toBeTruthy();
+    expect(screen.getByText('💋 Vacaciones')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /Faltan 12 días/ }));
+    expect(mockPush).toHaveBeenCalledWith('/visits');
   });
 
-  it('listas: hasta tres con avance, abre una y "Ver todas"', async () => {
-    mockAnniversary = null;
-    mockLists = [1, 2, 3, 4].map((n) => ({
-      id: `l${n}`,
-      title: `Lista ${n}`,
-      kind: 'other',
-      emoji: null,
-      created_at: '2026-10-01T00:00:00Z',
-      updated_at: `2026-10-0${n}T00:00:00Z`,
-      itemCount: 8,
-      doneCount: 3,
-    }));
-    await renderScreen();
-    expect(screen.queryByText('Lista 1')).toBeNull();
-    expect(screen.getAllByText('3 de 8')).toHaveLength(3);
-    await fireEvent.press(screen.getByRole('button', { name: /Lista 4/ }));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lists/[id]', params: { id: 'l4' } });
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver todas (4)' }));
-    expect(mockPush).toHaveBeenCalledWith('/lists');
-  });
-
-  it('sin listas invita a crear una', async () => {
-    mockAnniversary = null;
-    await renderScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Crear una lista' }));
-    expect(mockPush).toHaveBeenCalledWith('/lists');
-  });
-
-  it('lenguaje del amor: invita sin test y muestra a los dos con test', async () => {
-    mockAnniversary = null;
-    await renderScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Descubran su lenguaje del amor' }));
-    expect(mockPush).toHaveBeenCalledWith('/love-languages');
-  });
-
-  it('lenguaje del amor con resultados', async () => {
-    mockAnniversary = null;
-    const r = (scores: Record<string, number>) => ({
-      user_id: 'x',
-      quiz_version: 1,
-      answers: [],
-      scores: { words: 0, time: 0, gifts: 0, acts: 0, touch: 0, ...scores },
-      created_at: '',
-      updated_at: '',
-    });
-    mockLoveOverview = { mine: r({ time: 12 }), partner: r({ words: 9 }), partnerDone: true };
-    await renderScreen();
-    expect(screen.getByText('Tiempo de calidad')).toBeTruthy();
-    expect(screen.getByText('Palabras de afirmación')).toBeTruthy();
-  });
-
-  it('la distancia de Inicio lleva a /distance', async () => {
-    mockAnniversary = null;
-    await renderScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Distancia en Inicio' }));
-    expect(mockPush).toHaveBeenCalledWith('/distance');
-  });
-
-  it('muestra la fecha corta, la pregunta con su estado y la racha', async () => {
+  it('renglones: llevan a su pantalla con un dato corto', async () => {
     mockAnniversary = '2023-02-14';
+    mockLists = [
+      {
+        id: 'l1',
+        title: 'Súper',
+        kind: 'other',
+        emoji: null,
+        created_at: '2026-10-01T00:00:00Z',
+        updated_at: '2026-10-01T00:00:00Z',
+        itemCount: 8,
+        doneCount: 4,
+      },
+    ];
+    await renderScreen();
+    for (const [name, route] of [
+      ['Distancia, Actívenla', '/distance'],
+      ['Listas, Súper, 4 pendientes', '/lists'],
+      ['Cómo han andado', '/moods'],
+      ['Lenguajes del amor, Hagan el test', '/love-languages'],
+      [/, en \d+ días$/, '/events'],
+    ] as const) {
+      await fireEvent.press(screen.getByRole('button', { name }));
+      expect(mockPush).toHaveBeenLastCalledWith(route);
+    }
+  });
+
+  it('fecha corta, la pregunta que te toca y la racha', async () => {
     await renderScreen();
     expect(screen.getByText('viernes 30 oct')).toBeTruthy();
     expect(screen.getByText('¿Qué extrañas más?')).toBeTruthy();
-    expect(screen.getByText('Ya contestó. Ahora tú.')).toBeTruthy();
+    expect(screen.getByText('Caleb ya contestó. Te toca.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Contestar' }));
     expect(mockPush).toHaveBeenCalledWith('/question');
     expect(screen.getByRole('button', { name: '7 días de racha' })).toBeTruthy();
   });
 
+  it('si tu pareja no ha contestado, no lo dice', async () => {
+    mockPartnerAnswered = false;
+    await renderScreen();
+    expect(screen.getByText('Te toca.')).toBeTruthy();
+    expect(screen.queryByText(/ya contestó/)).toBeNull();
+  });
+
   it('sin visitas invita a planear la próxima', async () => {
-    mockAnniversary = null;
     await renderScreen();
     expect(screen.getByText('¿Cuándo se vuelven a ver?')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Planear visita' }));
@@ -261,9 +245,9 @@ describe('HomeScreen', () => {
   });
 
   it('muestra el mood de tu pareja y la story nueva abre el visor', async () => {
-    mockAnniversary = '2023-02-14';
     await renderScreen();
-    expect(screen.getByLabelText('Caleb, Con sueño: Sin café')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Caleb: Con sueño. Sin café' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'La mitad de Caleb, Con sueño' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Story nueva de Caleb' }));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/story/view',
@@ -271,11 +255,15 @@ describe('HomeScreen', () => {
     });
   });
 
-  it('tu burbuja vacía abre el selector y tu foto, las stories', async () => {
-    mockAnniversary = '2023-02-14';
+  it('tu burbuja y tu mitad abren el selector; tu foto, las stories', async () => {
     await renderScreen();
-    expect(screen.getByLabelText('¿Y tú? Toca para elegir tu mood')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Sube una story' }));
+    expect(screen.queryByText('selector abierto')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tu mitad, sin mood' }));
+    expect(screen.getByText('selector abierto')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Tú: ¿Y tú?. Toca para elegir tu mood' }),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tus stories' }));
     expect(mockPush).toHaveBeenCalledWith('/stories');
   });
 });

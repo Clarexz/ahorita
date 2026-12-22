@@ -1,36 +1,57 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Notice, Screen, SoftAskNote } from '@/components';
+import { Mascot, Notice, Screen, SoftAskNote } from '@/components';
 import { useCouple, useFruits, useToday } from '@/features/couple';
-import { DistanceCardView, isLocationSupported, useDistance } from '@/features/distance';
+import { isLocationSupported, useDistance } from '@/features/distance';
 import { EventsEvents, useCountdowns } from '@/features/events';
 import {
+  AfterVisitNote,
+  DaysRow,
+  HomeBubble,
   HomeHeader,
+  HomeHeroBlock,
   HomeQuestionCard,
-  NextTimeCard,
-  PersonColumn,
-  StatsRow,
-  TimeTogetherCard,
+  HomeRows,
   shortDate,
+  useScreenActive,
+  type HomeRow,
 } from '@/features/home';
-import { HomeLoveLanguagesCard, useLoveLanguages } from '@/features/love-languages';
-import { HomeListsCard, useLists, useListsRealtime } from '@/features/lists';
-import { OnThisDayCard } from '@/features/memories';
+import { useLists, useListsRealtime } from '@/features/lists';
+import { LOVE_QUIZ, useLoveLanguages } from '@/features/love-languages';
+import { useOnThisDay } from '@/features/memories';
 import { MoodSheet, useMoodRealtime, useMoods } from '@/features/mood';
 import { usePushSoftAsk } from '@/features/notifications';
 import { PendingForMeCard } from '@/features/questions';
 import { groupActive, useActiveStories } from '@/features/stories';
+import { useDayMilestone } from '@/features/together';
 import { UpdateNotice } from '@/features/updates';
 import { FRUITS } from '@/lib/fruits';
 import { haptic } from '@/lib/haptics';
 import { homeSummary } from '@/lib/home';
+import {
+  distanceRowValue,
+  homeHero,
+  listsRowValue,
+  loveRowValue,
+  phaseGap,
+  specialRow,
+} from '@/lib/homeView';
+import { homeLoveLanguages } from '@/lib/loveLanguages';
+import { faceForMood } from '@/lib/mascot';
+import { memoryCountLabel } from '@/lib/memories';
+import { moodLabel } from '@/lib/mood';
+import { firstSpecial } from '@/lib/nextTime';
 import { useTheme } from '@/theme';
+
+/** La hoja del mood termina de bajar antes de que tu mitad actúe: si no, no se vería. */
+const AFTER_SHEET_MS = 260;
 
 export default function HomeScreen() {
   const { spacing } = useTheme();
   const router = useRouter();
+  const active = useScreenActive();
   const { couple, me, partner, refetch: refetchCouple } = useCouple();
   const { today } = useToday();
   const fruits = useFruits();
@@ -39,16 +60,38 @@ export default function HomeScreen() {
   const softAsk = usePushSoftAsk();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [partnerPulse, setPartnerPulse] = useState(0);
+  const [myReaction, setMyReaction] = useState(0);
+  const [partnerReaction, setPartnerReaction] = useState(0);
+  const reactPartner = () => setPartnerReaction((n) => n + 1);
 
+  // Llega un mood nuevo de tu pareja: su mitad lo actúa.
   useMoodRealtime(couple?.id ?? null, () => {
-    setPartnerPulse((n) => n + 1);
+    reactPartner();
     haptic.light();
   });
 
+  const reactTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (reactTimer.current) clearTimeout(reactTimer.current);
+    },
+    [],
+  );
+  const reactMine = () => {
+    if (reactTimer.current) clearTimeout(reactTimer.current);
+    reactTimer.current = setTimeout(() => setMyReaction((n) => n + 1), AFTER_SHEET_MS);
+  };
+
   const anniversary = couple?.anniversary_date ?? null;
   const summary = useMemo(() => homeSummary(anniversary, today), [anniversary, today]);
-  const { refetch: refetchEvents } = useCountdowns();
+  useDayMilestone(summary, today);
+  const {
+    phase,
+    justEnded,
+    countdowns,
+    isLoading: visitsLoading,
+    refetch: refetchEvents,
+  } = useCountdowns();
 
   const { lists, refetch: refetchLists } = useLists();
   useListsRealtime();
@@ -56,6 +99,7 @@ export default function HomeScreen() {
   const distance = useDistance();
   const { refetch: refetchDistance } = distance;
   const showDistance = distance.kind !== 'none' || isLocationSupported();
+  const { items: onThisDay } = useOnThisDay();
   const partnerName = partner?.nickname || partner?.display_name || 'Tu pareja';
 
   const myMood = (me && latestByUser[me.id]) || null;
@@ -65,6 +109,11 @@ export default function HomeScreen() {
 
   const openStories = (userId: string) =>
     router.push({ pathname: '/story/view', params: { user: userId } });
+  const openSheet = () => setSheetOpen(true);
+  const greet = () => {
+    haptic.light();
+    reactPartner();
+  };
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -91,38 +140,114 @@ export default function HomeScreen() {
     refetchDistance,
   ]);
 
+  const memory = onThisDay[0]?.memory;
+  const special = firstSpecial(countdowns ?? []);
+  const rows: HomeRow[] = [];
+  if (showDistance) {
+    rows.push({
+      key: 'distance',
+      label: 'Distancia',
+      value: distance.isLoading
+        ? undefined
+        : distanceRowValue(
+            distance.isError ? { ...distance, kind: 'none' } : distance,
+            partnerName,
+          ),
+      onPress: () => router.push('/distance'),
+    });
+  }
+  if (memory) {
+    rows.push({
+      key: 'on-this-day',
+      label: 'Un día como hoy',
+      value: onThisDay.length === 1 ? memory.title : memoryCountLabel(onThisDay.length),
+      onPress: () => router.push({ pathname: '/memory/[id]', params: { id: memory.id } }),
+    });
+  }
+  rows.push(
+    {
+      key: 'lists',
+      label: 'Listas',
+      value: listsRowValue(lists),
+      onPress: () => router.push('/lists'),
+    },
+    { key: 'moods', label: 'Cómo han andado', onPress: () => router.push('/moods') },
+    {
+      key: 'love',
+      label: 'Lenguajes del amor',
+      value: loveRowValue(homeLoveLanguages(loveOverview, LOVE_QUIZ.languages), partnerName),
+      onPress: () => router.push('/love-languages'),
+    },
+  );
+  if (special) {
+    rows.push({ key: 'special', ...specialRow(special), onPress: () => router.push('/events') });
+  }
+
+  const moodName = (emoji?: string) => (emoji && moodLabel(emoji)) || 'sin mood';
+
   return (
     <Screen scroll refreshing={refreshing} onRefresh={refresh}>
       <EventsEvents />
-      <View style={{ gap: spacing.xl }}>
+      <View style={{ gap: 20 }}>
         <HomeHeader date={shortDate(today)} />
 
         <UpdateNotice />
 
-        <View style={{ gap: spacing.md }}>
-          <View style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'flex-start' }}>
-            <PersonColumn
-              profile={partner}
-              fallback="Tu pareja"
-              fruit={partnerFruit}
-              mood={partnerMood}
-              moodsLoading={isLoading}
-              pulse={partnerPulse}
-              newStory={groups.partnerUnseen > 0}
-              onPressAvatar={
-                partner && groups.partner.length > 0 ? () => openStories(partner.id) : undefined
-              }
+        <HomeHeroBlock
+          hero={homeHero(phase, shortDate)}
+          loading={visitsLoading}
+          onOpenVisits={() => router.push('/visits')}
+          onPlan={() => router.push('/visits/edit')}
+        />
+
+        <View style={{ gap: 14 }}>
+          {/* Aire para lo que brinca y lo que sale de la mascota: no tapa la cuenta. */}
+          <View style={{ paddingTop: 34 }}>
+            <Mascot
+              active={active}
+              gap={phaseGap(phase)}
+              me={{
+                fruit: fruits.me,
+                face: faceForMood(myMood?.emoji),
+                react: myReaction,
+                onPress: openSheet,
+                accessibilityLabel: `Tu mitad, ${moodName(myMood?.emoji)}`,
+                accessibilityHint: 'Abre el selector de mood',
+              }}
+              partner={{
+                fruit: partnerFruit,
+                face: faceForMood(partnerMood?.emoji),
+                react: partnerReaction,
+                onPress: greet,
+                accessibilityLabel: `La mitad de ${partnerName}, ${moodName(partnerMood?.emoji)}`,
+                accessibilityHint: 'Actúa su mood',
+              }}
             />
-            <PersonColumn
+          </View>
+          <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
+            <HomeBubble
+              mine
               profile={me}
-              fallback="Tú"
+              name="Tú"
               fruit={fruits.me}
               mood={myMood}
-              moodsLoading={isLoading}
+              loading={isLoading}
+              onPress={openSheet}
               onPressAvatar={() =>
                 groups.mine.length > 0 && me ? openStories(me.id) : router.push('/stories')
               }
-              onPressMood={() => setSheetOpen(true)}
+            />
+            <HomeBubble
+              profile={partner}
+              name={partnerName}
+              fruit={partnerFruit}
+              mood={partnerMood}
+              loading={isLoading}
+              newStory={groups.partnerUnseen > 0}
+              onPress={greet}
+              onPressAvatar={
+                partner && groups.partner.length > 0 ? () => openStories(partner.id) : undefined
+              }
             />
           </View>
           {isError ? (
@@ -130,59 +255,31 @@ export default function HomeScreen() {
               No pudimos traer los moods. Desliza hacia abajo para reintentar.
             </Notice>
           ) : null}
-          <View style={{ alignItems: 'flex-start', marginLeft: -spacing.sm }}>
-            <Button
-              title="Ver cómo han andado"
-              variant="ghost"
-              size="sm"
-              onPress={() => router.push('/moods')}
-            />
-          </View>
         </View>
 
-        <StatsRow summary={summary} />
+        <AfterVisitNote visit={justEnded} />
 
-        <NextTimeCard />
-
-        {showDistance ? (
-          <DistanceCardView
-            view={distance.isError ? { ...distance, kind: 'none' } : distance}
-            partnerName={distance.partnerName}
-            meName={distance.meName}
-            loading={distance.isLoading}
-            onPress={() => router.push('/distance')}
+        <HomeQuestionCard />
+        <PendingForMeCard partnerName={partnerName} variant="compact" />
+        {softAsk.visible ? (
+          <SoftAskNote
+            partnerName={partner?.nickname || partner?.display_name}
+            onAccept={() => void softAsk.accept()}
+            onDismiss={softAsk.dismiss}
           />
         ) : null}
 
-        <View style={{ gap: spacing.md }}>
-          <HomeQuestionCard />
-          <PendingForMeCard partnerName={partnerName} variant="compact" />
-          {softAsk.visible ? (
-            <SoftAskNote
-              partnerName={partner?.nickname || partner?.display_name}
-              onAccept={() => void softAsk.accept()}
-              onDismiss={softAsk.dismiss}
-            />
-          ) : null}
-        </View>
+        <DaysRow summary={summary} />
 
-        <HomeListsCard
-          lists={lists}
-          onOpenList={(id) => router.push({ pathname: '/lists/[id]', params: { id } })}
-          onOpenAll={() => router.push('/lists')}
-        />
-
-        <OnThisDayCard />
-
-        <HomeLoveLanguagesCard
-          overview={loveOverview}
-          partnerName={partnerName}
-          onOpen={() => router.push('/love-languages')}
-        />
-
-        <TimeTogetherCard summary={summary} anniversary={anniversary} />
+        <HomeRows rows={rows} />
       </View>
-      <MoodSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} current={myMood} />
+      <MoodSheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        current={myMood}
+        partnerName={partnerName}
+        onShared={reactMine}
+      />
     </Screen>
   );
 }

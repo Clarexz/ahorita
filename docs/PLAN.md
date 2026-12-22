@@ -1264,7 +1264,7 @@ servidor.
    horizontal o diagonal) y Color (las 40 frutas). La tinta la decide el contraste; en Mitades el
    logo y los puntos llevan borde. Se recuerda el último estilo.
 
-**Por confirmar con el usuario al empezar** (el prototipo no lo resuelve; va la propuesta):
+**Confirmado con el usuario al empezar** (2026-12-22, D164; se quedaron las tres propuestas):
 - **Stories en Inicio**: el avatar con aro desaparece. Propuesta: avatar chico con su aro dentro de
   cada burbuja, con el punto si hay nueva, y que al tocarlo abra el visor.
 - **Lenguajes del amor** y **"Ver cómo han andado"**: propuesta, un renglón cada uno al final.
@@ -1335,7 +1335,7 @@ servidor.
 | v0.15.1 (mensaje de tu pareja) | ✅ Mergeada (v0.15.1) | #33 | D152–D153. Trabajo nombrado por versión desde aquí. Widget de mensaje solo con el mensaje, letra 15 en dos renglones a la izquierda y burbuja más alta. Sin cambios de servidor. Mergeada a `main` a pedido del usuario (2026-11-23) junto con el commit suelto de docs de `ccr-5af92be8-3g2xkm` (v0.14.5 mergeada). APK **v0.15.1** publicado el 2026-11-23 desde `main` (corrida #42, 16 min; primer release con título por versión). Notas en `docs/releases/v0.15.1.md`; falta probar en el celular. |
 | v0.16 (toques sin límite, teclado) | ✅ Desplegada y mergeada (v0.16.0) | #35 | D155–D156. Composer de comentarios sobre el teclado (`automaticOffset`) y toques sin tope, contados por pregunta ("Ya le mandaste X toques"). Servidor desplegado el 2026-11-26 (`097bbf7`, migración `20261125000000_question_nudges` + `notify`, 24 registradas; respaldo previo `pre-deploy-app-parejas-20261126-000225.dump`, smoke test OK). APK **v0.16.0** publicado el 2026-11-26 (corrida #43, 23 min); PR #35 mergeado a `main` a pedido del usuario (2026-11-27); falta probar en el celular. Notas en `docs/releases/v0.16.0.md`. Rama `claude/blissful-brahmagupta-6uqkvf`. Todo lo hizo la sesión principal (sin agentes: cambio chico y acoplado). |
 | v0.17 (visitas de principio a fin, teclado, recordatorio, racha) | ✅ Desplegada y mergeada (v0.17.0) | #36 | D157–D160. Composer sobre el teclado sin medir la ventana, recordatorio diario que no inventa, visitas planeadas con nombre/emoji/hasta nuevo aviso, tarjeta de Inicio por fase, memorias agrupadas por visita y avisos locales de la visita; recuperaciones de racha que suman y dicen quién falta. Servidor desplegado el 2026-12-21 (`071a1c6`, migraciones `20261221000000_visit_plans` y `20261221000001_streak_repairs_v2` + `notify`, 26 registradas; respaldo previo `pre-deploy-app-parejas-20261221-203245.dump`; auditoría y smoke test OK). La migración convirtió el único evento de visita ("Vacaciones y besitoosss", 2026-11-27) en visita de un día con su nota; ninguna racha bajó. APK **v0.17.0** publicado el 2026-12-21 (corrida #44, 18 min). Los APK ≤ v0.16 ya no pueden crear visitas ni marcar memorias como visita. Falta probar en el celular (sin capturas de Inicio/Visitas/Memorias). Notas en `docs/releases/v0.17.0.md`. Rama `claude/sweet-faraday-eu8ltx`. Orquestó la sesión principal (migraciones, lógica pura, capa de datos, racha, docs); `disenador-ui` ×3 (Inicio y cuentas regresivas, pantallas de visitas, Memorias) e `implementador` (widget, avisos locales, push `notify`). |
-| v0.18.0 (Inicio vivo y la mascota) | 📝 Planeada | — | D161–D163. Prototipo aprobado en `docs/design/inicio-v0.18/`. Sin cambios de servidor. |
+| v0.18.0 (Inicio vivo y la mascota) | 🔨 Hecha, falta probar en el celular | — | D161–D166. Sin cambios de servidor. Mascota animada, Inicio nuevo, selector de mood, cortina de respuestas, festejo de días juntos y estilos de la tarjeta. Notas en `docs/releases/v0.18.0.md`. Rama `claude/laughing-volta-1q7x3j`. La sesión principal hizo la mascota, Inicio, el selector y el sistema de diseño; `implementador`, el festejo y la tarjeta; `disenador-ui`, la cortina. |
 | v0.18.1 (la mascota en toda la app) | 📝 Planeada | — | |
 | v0.18.2 (celebraciones) | 📝 Planeada | — | |
 | v0.18.3 (color en Preguntas y Juegos) | 📝 Planeada | — | Lleva prototipo antes de programar. |
@@ -1362,6 +1362,8 @@ Estamos cerca de la v1.0.0, pero antes faltan:
 
 **Pruebas en el celular pendientes** (una línea por release, con su lista en `docs/releases/`):
 
+- **v0.18.0** (`v0.18.0.md`): solo se ha visto en web; en el celular faltan la fluidez de la mascota y
+  la cortina, la háptica, compartir la imagen y la letra grande.
 - **v0.16.0** (`v0.16.0.md`): comentarios con el teclado abierto, toques
   seguidos con su cuenta por pregunta y el aviso que abre esa pregunta.
 - **v0.15.1** (`v0.15.1.md`): widget Mensaje de tu pareja con letra más grande y dos renglones.

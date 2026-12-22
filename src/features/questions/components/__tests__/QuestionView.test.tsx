@@ -17,6 +17,10 @@ let mockVote: 1 | -1 | null = null;
 let mockPacks: Pack[] = [];
 let mockPacksFetching = false;
 jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => undefined | (() => void)) => {
+    const { useEffect } = jest.requireActual<typeof import('react')>('react');
+    useEffect(effect, [effect]);
+  },
   useRouter: () => ({ push: jest.fn(), replace: mockReplace, back: jest.fn() }),
 }));
 jest.mock('../../hooks', () => ({
