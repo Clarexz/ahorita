@@ -1283,7 +1283,7 @@ servidor.
    número distintivo —redondos (100, 200, 300…) o de cifras repetidas (111, 333, 777…)—, el número
    de Inicio se ve distinto ese día, por ejemplo en otro color, para que se note que es especial.
    Función pura con tests que diga si un número es especial. **Confirmado con el usuario al empezar**
-   (2026-12-22, D167 y D170): cifras partidas en diagonal en sus dos frutas y confeti detrás; cuentan también las escaleras (1,234) y los
+   (2026-12-22, D167 y D170): número partido por una diagonal en sus dos frutas y confeti detrás; cuentan también las escaleras (1,234) y los
    pares repetidos (1,212), no las capicúas; el festejo sigue abriéndose solo únicamente en los hitos.
 
 **Nota:** al empezar aún no probaban la v0.18.0 en los celulares, así que el punto 1 quedó sin

@@ -13,7 +13,7 @@ import { useTheme } from '@/theme';
 import { shade } from '@/widgets/components/svg';
 
 import { DaysConfetti } from './DaysConfetti';
-import { SplitDigit } from './SplitDigit';
+import { SplitNumber } from './SplitNumber';
 
 const VALUE = { fontSize: 36, lineHeight: 40 };
 /** Cuánto baja la sombra de las cifras. */
@@ -33,25 +33,20 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 /**
- * El número de un día especial (`isSpecialDayCount`): cada cifra lleva sus dos frutas, partida en
- * diagonal, con la sombra tonal de la mascota para que las claras se lean sobre Hueso (D170).
+ * El número de un día especial (`isSpecialDayCount`): una sola diagonal lo parte en sus dos frutas, con la sombra tonal de la mascota para que las claras se lean sobre Hueso (D170).
  */
 function SpecialDays({ value, label }: { value: string; label: string }) {
   const { me, partner } = useFruits();
   const theirs = partner ?? FRUITS[me.suggested];
-  const digits = (paint: (hex: string) => string) => (
-    <View style={{ flexDirection: 'row' }}>
-      {[...value].map((d, i) => (
-        <SplitDigit key={i} digit={d} first={paint(me.hex)} second={paint(theirs.hex)} />
-      ))}
-    </View>
+  const number = (paint: (hex: string) => string) => (
+    <SplitNumber value={value} first={paint(me.hex)} second={paint(theirs.hex)} />
   );
   return (
     <View testID="special-days">
       {/* Dos capas y no `textShadow`: Android no dibuja una sombra sin desenfoque. */}
       <View style={{ paddingBottom: SHADOW, alignItems: 'flex-start' }}>
-        <View style={{ position: 'absolute', left: 0, top: SHADOW }}>{digits(shade)}</View>
-        {digits((hex) => hex)}
+        <View style={{ position: 'absolute', left: 0, top: SHADOW }}>{number(shade)}</View>
+        {number((hex) => hex)}
       </View>
       <Text variant="note" tone="muted">
         {label}
