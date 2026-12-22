@@ -15,6 +15,7 @@ import {
   partTrack,
   particleShape,
   particleTrack,
+  questionMarks,
   reactionMs,
   sampleMotion,
   type Side,
@@ -136,5 +137,20 @@ describe('movimiento', () => {
         expect(t.o.at(-1)).toBeCloseTo(0);
       }
     }
+  });
+});
+
+describe('la pregunta y la noche', () => {
+  it('palomita para quien ya contestó y corazones cuando están los dos', () => {
+    expect(questionMarks({ me: false, partner: false })).toEqual({});
+    expect(questionMarks({ me: false, partner: true })).toEqual({ partner: 'check' });
+    expect(questionMarks({ me: true, partner: false })).toEqual({ me: 'check' });
+    expect(questionMarks({ me: true, partner: true })).toEqual({ me: 'heart', partner: 'heart' });
+  });
+
+  it('la dormida no es un mood, pero se dibuja completa', () => {
+    expect(MASCOT_MOODS.map((m) => m.face)).not.toContain('asleep');
+    const face = halfFace('asleep');
+    expect(face.eyeLine && face.mouthLine && face.floatLeft && face.floatRight).toBeTruthy();
   });
 });

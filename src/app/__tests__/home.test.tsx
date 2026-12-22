@@ -13,6 +13,9 @@ jest.mock('@/features/together', () => ({ useDayMilestone: jest.fn() }));
 
 let mockPhase: unknown = { phase: 'apart', last: null, daysSince: null };
 let mockPartnerAnswered = true;
+let mockNight = false;
+// La hora real no decide si la mascota duerme en las pruebas.
+jest.mock('@/lib/night', () => ({ isNight: () => mockNight }));
 let mockAnniversary: string | null = null;
 jest.mock('@/features/couple', () => ({
   useCouple: () => ({
@@ -151,6 +154,7 @@ describe('HomeScreen', () => {
     mockLists = [];
     mockLoveOverview = null;
     mockAnniversary = null;
+    mockNight = false;
     mockPartnerAnswered = true;
     mockPhase = { phase: 'apart', last: null, daysSince: null };
   });
@@ -230,6 +234,28 @@ describe('HomeScreen', () => {
     expect(screen.getByRole('button', { name: '7 días de racha' })).toBeTruthy();
   });
 
+  it('de noche la mascota duerme y conserva el mood', async () => {
+    mockNight = true;
+    mockPartnerAnswered = false;
+    await renderScreen();
+    expect(
+      screen.getByRole('button', { name: 'La mitad de Caleb, Con sueño, durmiendo' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tu mitad, sin mood, durmiendo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Caleb: Con sueño. Sin café' })).toBeTruthy();
+  });
+
+  it('un día especial resalta el número; un día normal no', async () => {
+    mockAnniversary = '2023-02-14';
+    await renderScreen();
+    expect(screen.queryByTestId('special-days')).toBeNull();
+    await screen.unmount();
+    mockAnniversary = '2023-06-15'; // 2026-10-30 es el día 1,234
+    await renderScreen();
+    expect(screen.getByTestId('special-days')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^1,234 días juntos, día especial/ })).toBeTruthy();
+  });
+
   it('si tu pareja no ha contestado, no lo dice', async () => {
     mockPartnerAnswered = false;
     await renderScreen();
@@ -247,7 +273,11 @@ describe('HomeScreen', () => {
   it('muestra el mood de tu pareja y la story nueva abre el visor', async () => {
     await renderScreen();
     expect(screen.getByRole('button', { name: 'Caleb: Con sueño. Sin café' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'La mitad de Caleb, Con sueño' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', {
+        name: 'La mitad de Caleb, Con sueño, ya contestó la pregunta de hoy',
+      }),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Story nueva de Caleb' }));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/story/view',

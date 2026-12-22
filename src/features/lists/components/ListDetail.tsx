@@ -106,7 +106,7 @@ export function ListDetail({ id }: { id: string }) {
       <Screen>
         <ScreenHeader back="Listas" onBack={leave} title="Lista" />
         <EmptyState
-          art="symbol"
+          face="thinking"
           title="Esa lista ya no está"
           body="Quizá la borraron desde el otro celular."
           action={{ label: 'Ir a Listas', onPress: () => router.replace('/lists') }}
@@ -268,7 +268,7 @@ export function ListDetail({ id }: { id: string }) {
               </Notice>
             ) : total === 0 ? (
               <EmptyState
-                art="spark"
+                face="happy"
                 title="Aquí va el primer renglón"
                 body="Escríbelo abajo. Con enter agregas otro."
               />

@@ -134,7 +134,7 @@ export default function StoriesScreen() {
                 </>
               ) : (
                 <EmptyState
-                  art="circles"
+                  face="thinking"
                   title="Nada por aquí"
                   body={`${partnerName} se está preguntando qué traes. Sube una foto, escribe algo o dibuja cualquier cosa.`}
                   action={{ label: 'Crear una story', onPress: () => setSheetOpen(true) }}

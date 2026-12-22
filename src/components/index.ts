@@ -20,7 +20,7 @@ export {
 export { Wordmark } from './Wordmark';
 export { Avatar, initialOf } from './Avatar';
 export { MoodBubble } from './MoodBubble';
-export { Mascot, MASCOT_HEIGHT } from './Mascot';
+export { Mascot, MascotPair, MASCOT_HEIGHT } from './Mascot';
 export { MascotFace } from './MascotFace';
 export { FruitDot } from './FruitDot';
 export { FruitPicker, blockedReason } from './FruitPicker';
@@ -38,7 +38,7 @@ export { ListGroup } from './ListGroup';
 export { Sheet } from './Sheet';
 export { Toast, ToastProvider, useToast } from './Toast';
 export { Notice, type NoticeTone } from './Notice';
-export { EmptyState, type EmptyArt } from './EmptyState';
+export { EmptyState } from './EmptyState';
 export { LoadingSymbol } from './LoadingSymbol';
 export { ArrivalOverlay } from './ArrivalOverlay';
 export { TabBar, TAB_ICONS, type TabBarProps } from './TabBar';

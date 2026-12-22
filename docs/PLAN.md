@@ -1282,9 +1282,14 @@ servidor.
 6. **Días especiales resaltados** (pedido del usuario, 2026-12-22): cuando los días juntos caen en un
    número distintivo —redondos (100, 200, 300…) o de cifras repetidas (111, 333, 777…)—, el número
    de Inicio se ve distinto ese día, por ejemplo en otro color, para que se note que es especial.
-   Función pura con tests que diga si un número es especial. Por definir al empezar: cómo se resalta
-   (sin que el color parezca "de" uno de los dos), qué otros números cuentan (1234, 1221…) y si esos
-   días también abren solo el festejo, que hoy sale únicamente en los hitos de `milestoneDayCounts`.
+   Función pura con tests que diga si un número es especial. **Confirmado con el usuario al empezar**
+   (2026-12-22, D167): pastilla partida en sus dos frutas; cuentan también las escaleras (1,234) y los
+   pares repetidos (1,212), no las capicúas; el festejo sigue abriéndose solo únicamente en los hitos.
+
+**Nota:** al empezar aún no probaban la v0.18.0 en los celulares, así que el punto 1 quedó sin
+correcciones: las que salgan van en un parche o en la v0.18.2.
+
+**Entregable APK:** `v0.18.1` (sin cambios de servidor).
 
 #### v0.18.2 — Celebraciones
 
@@ -1342,7 +1347,7 @@ servidor.
 | v0.16 (toques sin límite, teclado) | ✅ Desplegada y mergeada (v0.16.0) | #35 | D155–D156. Composer de comentarios sobre el teclado (`automaticOffset`) y toques sin tope, contados por pregunta ("Ya le mandaste X toques"). Servidor desplegado el 2026-11-26 (`097bbf7`, migración `20261125000000_question_nudges` + `notify`, 24 registradas; respaldo previo `pre-deploy-app-parejas-20261126-000225.dump`, smoke test OK). APK **v0.16.0** publicado el 2026-11-26 (corrida #43, 23 min); PR #35 mergeado a `main` a pedido del usuario (2026-11-27); falta probar en el celular. Notas en `docs/releases/v0.16.0.md`. Rama `claude/blissful-brahmagupta-6uqkvf`. Todo lo hizo la sesión principal (sin agentes: cambio chico y acoplado). |
 | v0.17 (visitas de principio a fin, teclado, recordatorio, racha) | ✅ Desplegada y mergeada (v0.17.0) | #36 | D157–D160. Composer sobre el teclado sin medir la ventana, recordatorio diario que no inventa, visitas planeadas con nombre/emoji/hasta nuevo aviso, tarjeta de Inicio por fase, memorias agrupadas por visita y avisos locales de la visita; recuperaciones de racha que suman y dicen quién falta. Servidor desplegado el 2026-12-21 (`071a1c6`, migraciones `20261221000000_visit_plans` y `20261221000001_streak_repairs_v2` + `notify`, 26 registradas; respaldo previo `pre-deploy-app-parejas-20261221-203245.dump`; auditoría y smoke test OK). La migración convirtió el único evento de visita ("Vacaciones y besitoosss", 2026-11-27) en visita de un día con su nota; ninguna racha bajó. APK **v0.17.0** publicado el 2026-12-21 (corrida #44, 18 min). Los APK ≤ v0.16 ya no pueden crear visitas ni marcar memorias como visita. Falta probar en el celular (sin capturas de Inicio/Visitas/Memorias). Notas en `docs/releases/v0.17.0.md`. Rama `claude/sweet-faraday-eu8ltx`. Orquestó la sesión principal (migraciones, lógica pura, capa de datos, racha, docs); `disenador-ui` ×3 (Inicio y cuentas regresivas, pantallas de visitas, Memorias) e `implementador` (widget, avisos locales, push `notify`). |
 | v0.18.0 (Inicio vivo y la mascota) | ✅ Mergeada (v0.18.0), falta probar en el celular | #38 | D161–D166. Sin cambios de servidor. Mascota animada, Inicio nuevo, selector de mood, cortina de respuestas, festejo de días juntos y estilos de la tarjeta. APK **v0.18.0** publicado el 2026-12-22 (corrida #45). Notas en `docs/releases/v0.18.0.md`. Rama `claude/laughing-volta-1q7x3j`. La sesión principal hizo la mascota, Inicio, el selector y el sistema de diseño; `implementador`, el festejo y la tarjeta; `disenador-ui`, la cortina. |
-| v0.18.1 (la mascota en toda la app) | 📝 Planeada | — | |
+| v0.18.1 (la mascota en toda la app) | 🔨 Lista en la rama, falta publicar el APK | — | D167–D169. Sin cambios de servidor. Días especiales resaltados, la mascota reacciona a la pregunta y duerme de noche, pantallas vacías y de carga con la mascota, y las mismas caras en el widget de mood. Sin correcciones de la v0.18.0 (aún no la probaban). Notas en `docs/releases/v0.18.1.md`. Rama `claude/festive-brahmagupta-83efg5`. Todo lo hizo la sesión principal (sin agentes: piezas chicas sobre el mismo componente). |
 | v0.18.2 (celebraciones) | 📝 Planeada | — | |
 | v0.18.3 (color en Preguntas y Juegos) | 📝 Planeada | — | Lleva prototipo antes de programar. |
 | v0.18.4 (microdetalles) | 📝 Planeada | — | |
@@ -1368,6 +1373,8 @@ Estamos cerca de la v1.0.0, pero antes faltan:
 
 **Pruebas en el celular pendientes** (una línea por release, con su lista en `docs/releases/`):
 
+- **v0.18.1** (`v0.18.1.md`): solo se ha visto en web; en el celular faltan el widget de mood, la mascota
+  de noche y el brinco al completarse la pregunta.
 - **v0.18.0** (`v0.18.0.md`): solo se ha visto en web; en el celular faltan la fluidez de la mascota y
   la cortina, la háptica, compartir la imagen y la letra grande.
 - **v0.16.0** (`v0.16.0.md`): comentarios con el teclado abierto, toques

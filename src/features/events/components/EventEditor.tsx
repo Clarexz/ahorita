@@ -171,7 +171,7 @@ export function EventEditor({ id }: Props) {
           </View>
         ) : (
           <EmptyState
-            art="symbol"
+            face="thinking"
             title="Esa fecha ya no está"
             body="Quizá la borraron desde el otro celular."
             action={{ label: 'Ir a Cuentas regresivas', onPress: () => router.replace('/events') }}

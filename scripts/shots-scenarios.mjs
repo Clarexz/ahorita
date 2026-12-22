@@ -84,6 +84,12 @@ const isoDaysAgo = (n) => {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(d);
 };
 
+/** Una zona donde ahora mismo son las 3 de la mañana (Etc/GMT lleva el signo al revés). */
+const nightZone = () => {
+  const offset = ((3 - new Date().getUTCHours() + 36) % 24) - 12;
+  return offset === 0 ? 'Etc/GMT' : `Etc/GMT${offset > 0 ? '-' : '+'}${Math.abs(offset)}`;
+};
+
 // --- Preguntas (Fase 3) -----------------------------------------------------------------------
 
 const CATEGORIES = [
@@ -1729,6 +1735,19 @@ export const SCENARIOS = {
     moods: sampleMoods,
     daily: () => todayCard('both', { comment_count: 3 }),
     streak: () => ({ ...streakWith(13, 23, []), today_done: true }),
+    routes: ['/'],
+  },
+  // Día especial (1,234: escalera, sin festejo) con tu pareja dormida, en un celular angosto (prefijo `inicio-especial`).
+  inicio_especial: {
+    prefix: 'inicio-especial',
+    width: 320,
+    me: profiles.me,
+    partner: { ...profiles.partner, timezone: nightZone() },
+    members: [member(ME_ID), member(PARTNER_ID)],
+    couple: { ...couple, anniversary_date: isoDaysAgo(1233) },
+    moods: sampleMoods,
+    daily: () => todayCard('waiting'),
+    streak: () => streakWith(12, 23, [2, 3]),
     routes: ['/'],
   },
   // Pestaña Preguntas con la del día contestada por los dos y extras pendientes (prefijo `preguntas-ambos-`).

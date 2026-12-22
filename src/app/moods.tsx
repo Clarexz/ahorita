@@ -90,7 +90,7 @@ export default function MoodsScreen() {
           </Notice>
         ) : groups.length === 0 ? (
           <EmptyState
-            art="bubble"
+            face="calm"
             title="Aquí irá su primer mood"
             body="Toca tu burbuja en Inicio y cuéntale a tu pareja cómo estás."
             action={{ label: 'Ir a Inicio', onPress: () => router.navigate('/') }}

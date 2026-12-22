@@ -34,7 +34,7 @@ function Content({ error, onRetry, onGoHome }: Props) {
         }}
       >
         <EmptyState
-          art="circles"
+          face="stressed"
           title="Algo se rompió"
           body="Fue cosa nuestra, no tuya. Intenta de nuevo; si sigue igual, vuelve a Inicio."
           action={{ label: 'Volver a intentar', onPress: onRetry }}

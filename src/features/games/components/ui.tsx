@@ -74,14 +74,14 @@ export function ErrorPage({
       <BackBar />
       {gone ? (
         <EmptyState
-          art="bubble"
+          face="thinking"
           title={goneTitle}
           body={errorMessage(error)}
           action={{ label: 'Ir a Juegos', onPress: goBack }}
         />
       ) : (
         <EmptyState
-          art="circles"
+          face="soSo"
           title={loadTitle}
           body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
           action={{ label: 'Reintentar', onPress: onRetry }}

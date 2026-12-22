@@ -1,5 +1,8 @@
 import { View } from 'react-native';
 
+import { halfFace } from '@/lib/mascot';
+
+import { Eye, Mouth } from './MascotFace';
 import { BrandSymbol } from './Symbol';
 
 type Props = {
@@ -10,8 +13,15 @@ type Props = {
   right?: Parameters<typeof BrandSymbol>[0]['right'];
 };
 
-/** Cargando: el símbolo respira, las mitades se separan 4 dp y regresan (DISENO §5). */
-export function LoadingSymbol({ size = 48, accessibilityLabel = 'Cargando', left, right }: Props) {
+/** Más chica que esto, la cara sería una mancha: queda el puro símbolo. */
+const FACE_FROM = 40;
+const FACE = halfFace('calm');
+
+/**
+ * Cargando: la mascota respira, las mitades se separan 4 dp y regresan (DISENO §5). En chico
+ * (botones, fotos) va sin cara.
+ */
+export function LoadingSymbol({ size = 56, accessibilityLabel = 'Cargando', left, right }: Props) {
   return (
     <View
       accessible
@@ -19,7 +29,20 @@ export function LoadingSymbol({ size = 48, accessibilityLabel = 'Cargando', left
       accessibilityLabel={accessibilityLabel}
       style={{ alignItems: 'center', justifyContent: 'center' }}
     >
-      <BrandSymbol size={size} animate="breathe" left={left} right={right} />
+      <BrandSymbol
+        size={size}
+        animate="breathe"
+        left={left}
+        right={right}
+        halfFace={
+          size >= FACE_FROM ? (
+            <>
+              <Eye face={FACE} />
+              <Mouth face={FACE} />
+            </>
+          ) : undefined
+        }
+      />
     </View>
   );
 }

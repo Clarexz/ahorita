@@ -2,18 +2,71 @@ import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Button, Icon, Text } from '@/components';
+import { useFruits } from '@/features/couple';
 import { useStreak } from '@/features/questions';
 import { formatNumber } from '@/lib/dates';
+import { FRUITS } from '@/lib/fruits';
 import type { HomeSummary } from '@/lib/home';
 import { streakView } from '@/lib/questionCopy';
+import { inkOver } from '@/lib/shareCardStyle';
+import { isSpecialDayCount } from '@/lib/specialDays';
 import { useTheme } from '@/theme';
+
+const VALUE = { fontSize: 36, lineHeight: 40 };
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View>
-      <Text variant="num" numberOfLines={1} style={{ fontSize: 36, lineHeight: 40 }}>
+      <Text variant="num" numberOfLines={1} style={VALUE}>
         {value}
       </Text>
+      <Text variant="note" tone="muted">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * El número de un día especial (`isSpecialDayCount`): en tinta sobre una pastilla partida en sus dos
+ * frutas. Va en las dos para que no parezca "de" uno.
+ */
+function SpecialDays({ value, label }: { value: string; label: string }) {
+  const { radius } = useTheme();
+  const { me, partner } = useFruits();
+  const theirs = partner ?? FRUITS[me.suggested];
+  return (
+    <View style={{ alignItems: 'flex-start', gap: 6 }}>
+      <View
+        testID="special-days"
+        style={{
+          borderRadius: radius.md,
+          overflow: 'hidden',
+          paddingHorizontal: 14,
+          paddingVertical: 4,
+        }}
+      >
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            flexDirection: 'row',
+          }}
+        >
+          <View style={{ flex: 1, backgroundColor: me.hex }} />
+          <View style={{ flex: 1, backgroundColor: theirs.hex }} />
+        </View>
+        <Text
+          variant="num"
+          numberOfLines={1}
+          style={[VALUE, { color: inkOver(me.hex, theirs.hex) }]}
+        >
+          {value}
+        </Text>
+      </View>
       <Text variant="note" tone="muted">
         {label}
       </Text>
@@ -54,10 +107,12 @@ export function DaysRow({ summary }: { summary: HomeSummary }) {
     );
   } else {
     const label = summary.days === 1 ? 'día juntos' : 'días juntos';
+    const value = formatNumber(summary.days);
+    const special = isSpecialDayCount(summary.days);
     days = (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${formatNumber(summary.days)} ${label}. Festejar y compartir`}
+        accessibilityLabel={`${value} ${label}${special ? ', día especial' : ''}. Festejar y compartir`}
         onPress={() => router.push('/together')}
         style={({ pressed }) => ({
           flexDirection: 'row',
@@ -67,7 +122,11 @@ export function DaysRow({ summary }: { summary: HomeSummary }) {
           opacity: pressed ? 0.7 : 1,
         })}
       >
-        <Stat value={formatNumber(summary.days)} label={label} />
+        {special ? (
+          <SpecialDays value={value} label={label} />
+        ) : (
+          <Stat value={value} label={label} />
+        )}
         <View
           style={{
             width: 48,

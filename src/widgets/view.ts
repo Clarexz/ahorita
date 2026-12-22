@@ -5,6 +5,7 @@ import { APP_NAME } from '@/constants/app';
 import { formatNumber } from '@/lib/dates';
 import { distanceLabel, spokenKm } from '@/lib/distance';
 import { FRUITS, type FruitKey } from '@/lib/fruits';
+import { faceForMood, type MascotFaceKey } from '@/lib/mascot';
 import {
   widgetKind,
   widgetStyle,
@@ -22,13 +23,12 @@ import {
   nextShapeSvg,
   storyShapeSvg,
   streakShapeSvg,
-  type MascotMood,
   type WidgetShapeOptions,
 } from './components/svg';
 
 export type WidgetFace =
   | { shape: 'days' }
-  | { shape: 'mood'; mood: MascotMood }
+  | { shape: 'mood'; mood: MascotFaceKey }
   | { shape: 'next'; progress: number }
   | { shape: 'dist'; km: number | null }
   | { shape: 'story'; photo: string | null; dot: boolean }
@@ -56,31 +56,6 @@ export type WidgetView = {
   route?: string;
   fruits: { me: FruitKey; partner: FruitKey };
 };
-
-/** Pose de la mascota para cada mood de `MOOD_OPTIONS` (src/lib/mood.ts). */
-const MASCOT_BY_EMOJI: Record<string, MascotMood> = {
-  '😄': 'happy',
-  '😌': 'calm',
-  '🥰': 'smitten',
-  '🤗': 'cuddly',
-  '😴': 'sleepy',
-  '🤤': 'hungry',
-  '🤩': 'excited',
-  '😎': 'cool',
-  '🥳': 'party',
-  '🤔': 'thinking',
-  '😅': 'meh',
-  '😤': 'angry',
-  '😫': 'stressed',
-  '🥺': 'tender',
-  '😢': 'teary',
-  '🫠': 'melting',
-};
-
-/** Pose de la mascota según el emoji del mood (tranquila si no es uno de la lista). */
-export function mascotMood(emoji: string): MascotMood {
-  return MASCOT_BY_EMOJI[emoji] ?? 'neutral';
-}
 
 const plural = (n: number, one: string, many: string): string =>
   `${formatNumber(n)} ${n === 1 ? one : many}`;
@@ -135,7 +110,7 @@ export function widgetView(name: ShapeName, model: WidgetModel): WidgetView {
       }
       return {
         style,
-        face: { shape: 'mood', mood: mascotMood(mood.emoji) },
+        face: { shape: 'mood', mood: faceForMood(mood.emoji) },
         text: mood.label ? mood.label.toLowerCase() : 'su mood',
         a11y: `${who} se siente ${mood.label ?? 'así'} ${mood.emoji}${
           mood.note ? `: ${mood.note}` : ''

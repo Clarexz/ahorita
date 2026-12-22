@@ -67,7 +67,7 @@ export default function HistoryScreen() {
   } else if (history.isError) {
     empty = (
       <EmptyState
-        art="circles"
+        face="soSo"
         title="No pudimos abrir el historial"
         body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
         action={{ label: 'Reintentar', onPress: () => void history.refetch() }}
@@ -76,7 +76,7 @@ export default function HistoryScreen() {
   } else if (filtering) {
     empty = (
       <EmptyState
-        art="bubble"
+        face="thinking"
         title="Nada por aquí"
         body="No encontramos ninguna respuesta con eso. Prueba otra palabra o cambia la categoría."
         action={{
@@ -91,7 +91,7 @@ export default function HistoryScreen() {
   } else {
     empty = (
       <EmptyState
-        art="bubble"
+        face="tender"
         title="Todavía no han contestado nada"
         body="La primera pregunta siempre da nervios."
         action={{ label: 'Ir a la pregunta de hoy', onPress: () => router.push('/question') }}

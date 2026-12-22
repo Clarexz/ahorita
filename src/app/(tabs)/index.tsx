@@ -14,7 +14,10 @@ import {
   HomeHeroBlock,
   HomeQuestionCard,
   HomeRows,
+  questionStage,
   shortDate,
+  useNight,
+  useQuestionPulse,
   useScreenActive,
   type HomeRow,
 } from '@/features/home';
@@ -23,7 +26,7 @@ import { LOVE_QUIZ, useLoveLanguages } from '@/features/love-languages';
 import { useOnThisDay } from '@/features/memories';
 import { MoodSheet, useMoodRealtime, useMoods } from '@/features/mood';
 import { usePushSoftAsk } from '@/features/notifications';
-import { PendingForMeCard } from '@/features/questions';
+import { PendingForMeCard, useDailyQuestion } from '@/features/questions';
 import { groupActive, useActiveStories } from '@/features/stories';
 import { useDayMilestone } from '@/features/together';
 import { UpdateNotice } from '@/features/updates';
@@ -39,7 +42,7 @@ import {
   specialRow,
 } from '@/lib/homeView';
 import { homeLoveLanguages } from '@/lib/loveLanguages';
-import { faceForMood } from '@/lib/mascot';
+import { faceForMood, questionMarks, type MascotFaceKey } from '@/lib/mascot';
 import { memoryCountLabel } from '@/lib/memories';
 import { moodLabel } from '@/lib/mood';
 import { firstSpecial } from '@/lib/nextTime';
@@ -47,6 +50,10 @@ import { useTheme } from '@/theme';
 
 /** La hoja del mood termina de bajar antes de que tu mitad actúe: si no, no se vería. */
 const AFTER_SHEET_MS = 260;
+
+/** Una reacción de la mascota: `n` sube con cada una; `as` es lo que actúa (sin él, su mood). */
+type Act = { n: number; as?: MascotFaceKey };
+const next = (as?: MascotFaceKey) => (a: Act) => ({ n: a.n + 1, as });
 
 export default function HomeScreen() {
   const { spacing } = useTheme();
@@ -60,9 +67,22 @@ export default function HomeScreen() {
   const softAsk = usePushSoftAsk();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [myReaction, setMyReaction] = useState(0);
-  const [partnerReaction, setPartnerReaction] = useState(0);
-  const reactPartner = () => setPartnerReaction((n) => n + 1);
+  const [myAct, setMyAct] = useState<Act>({ n: 0 });
+  const [partnerAct, setPartnerAct] = useState<Act>({ n: 0 });
+  const reactPartner = () => setPartnerAct(next());
+  const night = useNight();
+
+  // La pregunta de hoy: brinca quien ya contestó y, cuando ya están los dos, los dos.
+  const { card } = useDailyQuestion();
+  const stage = questionStage(card);
+  const marks = questionMarks({
+    me: stage === 'mine' || stage === 'both',
+    partner: stage === 'partner' || stage === 'both',
+  });
+  useQuestionPulse(card, active, (now) => {
+    setPartnerAct(next('happy'));
+    if (now === 'both') setMyAct(next('happy'));
+  });
 
   // Llega un mood nuevo de tu pareja: su mitad lo actúa.
   useMoodRealtime(couple?.id ?? null, () => {
@@ -79,7 +99,7 @@ export default function HomeScreen() {
   );
   const reactMine = () => {
     if (reactTimer.current) clearTimeout(reactTimer.current);
-    reactTimer.current = setTimeout(() => setMyReaction((n) => n + 1), AFTER_SHEET_MS);
+    reactTimer.current = setTimeout(() => setMyAct(next()), AFTER_SHEET_MS);
   };
 
   const anniversary = couple?.anniversary_date ?? null;
@@ -183,7 +203,17 @@ export default function HomeScreen() {
     rows.push({ key: 'special', ...specialRow(special), onPress: () => router.push('/events') });
   }
 
-  const moodName = (emoji?: string) => (emoji && moodLabel(emoji)) || 'sin mood';
+  const myFace = faceForMood(myMood?.emoji);
+  const partnerFace = faceForMood(partnerMood?.emoji);
+  /** Lo que dice el lector de pantalla de una mitad: mood, si duerme y si ya contestó. */
+  const describe = (emoji: string | undefined, asleep: boolean, answered: boolean) =>
+    [
+      (emoji && moodLabel(emoji)) || 'sin mood',
+      asleep ? 'durmiendo' : null,
+      answered ? 'ya contestó la pregunta de hoy' : null,
+    ]
+      .filter(Boolean)
+      .join(', ');
 
   return (
     <Screen scroll refreshing={refreshing} onRefresh={refresh}>
@@ -208,18 +238,22 @@ export default function HomeScreen() {
               gap={phaseGap(phase)}
               me={{
                 fruit: fruits.me,
-                face: faceForMood(myMood?.emoji),
-                react: myReaction,
+                face: night.me ? 'asleep' : myFace,
+                actAs: myAct.as ?? myFace,
+                react: myAct.n,
+                mark: marks.me,
                 onPress: openSheet,
-                accessibilityLabel: `Tu mitad, ${moodName(myMood?.emoji)}`,
+                accessibilityLabel: `Tu mitad, ${describe(myMood?.emoji, night.me, !!marks.me)}`,
                 accessibilityHint: 'Abre el selector de mood',
               }}
               partner={{
                 fruit: partnerFruit,
-                face: faceForMood(partnerMood?.emoji),
-                react: partnerReaction,
+                face: night.partner ? 'asleep' : partnerFace,
+                actAs: partnerAct.as ?? partnerFace,
+                react: partnerAct.n,
+                mark: marks.partner,
                 onPress: greet,
-                accessibilityLabel: `La mitad de ${partnerName}, ${moodName(partnerMood?.emoji)}`,
+                accessibilityLabel: `La mitad de ${partnerName}, ${describe(partnerMood?.emoji, night.partner, !!marks.partner)}`,
                 accessibilityHint: 'Actúa su mood',
               }}
             />

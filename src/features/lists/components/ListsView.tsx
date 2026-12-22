@@ -109,7 +109,7 @@ export function ListsView() {
   } else if (lists.length === 0) {
     body = (
       <EmptyState
-        art="spark"
+        face="hungry"
         title="Aquí irá su primera lista"
         body="El súper, los lugares que quieren conocer, las series que siempre dejan para después."
         action={{ label: 'Crear una lista', onPress: create }}

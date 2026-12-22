@@ -69,7 +69,7 @@ export default function StoryArchiveScreen() {
           </Notice>
         ) : groups.length === 0 ? (
           <EmptyState
-            art="dome"
+            face="sleepy"
             title="Todavía no hay nada"
             body="Aquí se quedan tus stories cuando cumplen 24 horas. Cuando haya una, la verás aquí."
           />

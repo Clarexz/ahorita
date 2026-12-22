@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -8,7 +8,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 
 import { FRUITS, type Fruit, type FruitKey } from '@/lib/fruits';
 import { useTheme } from '@/theme';
@@ -37,6 +37,8 @@ type Props = {
   /** `arrive`: llegan desde fuera (la firma, §5). `breathe`: cargando. */
   animate?: SymbolAnimation;
   accessibilityLabel?: string;
+  /** Media cara (lienzo de la mitad izquierda) que se dibuja en las dos: así es la mascota. */
+  halfFace?: ReactNode;
 };
 
 // Geometría del símbolo (DISENO §3), viewBox 0 0 100 100: rendija de 8 % entre las mitades.
@@ -50,6 +52,7 @@ export function BrandSymbol({
   right,
   animate = 'none',
   accessibilityLabel,
+  halfFace,
 }: Props) {
   const { fruit, motion } = useTheme();
   const reduced = useReducedMotion();
@@ -90,9 +93,12 @@ export function BrandSymbol({
     transform: [{ translateX: reach * t.value }],
   }));
 
-  const half = (d: string, color: string) => (
+  const half = (d: string, color: string, mirror = false) => (
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Path d={d} fill={color} />
+      {halfFace ? (
+        <G transform={mirror ? 'translate(100,0) scale(-1,1)' : undefined}>{halfFace}</G>
+      ) : null}
     </Svg>
   );
 
@@ -107,7 +113,7 @@ export function BrandSymbol({
         {half(SYMBOL_LEFT, fruitHex(leftFruit))}
       </Animated.View>
       <Animated.View style={[{ position: 'absolute' }, rightStyle]}>
-        {half(SYMBOL_RIGHT, fruitHex(rightFruit))}
+        {half(SYMBOL_RIGHT, fruitHex(rightFruit), true)}
       </Animated.View>
     </View>
   );

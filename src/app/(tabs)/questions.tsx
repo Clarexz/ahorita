@@ -80,7 +80,7 @@ export default function QuestionsScreen() {
             </View>
           ) : failed ? (
             <EmptyState
-              art="circles"
+              face="soSo"
               title="No pudimos abrir las preguntas"
               body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
               action={{ label: 'Reintentar', onPress: refetchAll }}

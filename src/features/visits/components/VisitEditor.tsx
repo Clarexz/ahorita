@@ -180,7 +180,7 @@ export function VisitEditor({ id }: Props) {
           </View>
         ) : (
           <EmptyState
-            art="symbol"
+            face="thinking"
             title="Esa visita ya no está"
             body="Quizá la borraron desde el otro celular."
             action={{ label: 'Ir a Visitas', onPress: () => router.replace('/visits') }}

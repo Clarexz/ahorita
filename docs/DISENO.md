@@ -185,7 +185,7 @@ tarjetas y cambios de pantalla siguen sobrios.
   con media cara feliz cada uno se cierran **solo sobre las dos tarjetas** (500 ms), se quedan un
   momento y se abren dejando ver las respuestas. Reemplaza a `ArrivalOverlay` en la pregunta. Con
   "reducir movimiento" no hay cortina.
-- **Cargando:** `LoadingSymbol`, las mitades respiran (se separan 4 dp y regresan, 1.2 s). No hay
+- **Cargando:** `LoadingSymbol`, las mitades de la mascota respiran (se separan 4 dp y regresan, 1.2 s). No hay
   spinners ni esqueletos de renglones.
 - **Pestaña activa:** el círculo de fruta crece de 0.6 a 1 con timing `base`.
 - **La racha se enciende:** la chispa escala de 0.4 a 1 girando −12° → 0°.
@@ -244,8 +244,8 @@ en el Catálogo de diseño (`/catalogo`).
 | `Sheet` | Hoja inferior radio 28, `bg`, agarradera | `title` | — |
 | `Toast` | Píldora `ink` con texto `bg` y ícono | `tone` `info`·`success`·`danger` | — |
 | `Notice` | Aviso en `surface`, radio 18, ícono + texto; `danger`/`success` colorean el ícono | `tone`, `action`; `children` acepta texto suelto o varias partes (`Text` anidados) | — |
-| `EmptyState` | `Symbol` (o forma de widget) + `h3` + nota + acción opcional; con humor | `art`: `symbol`·`heart`·`bubble`·`dome`·`spark`·`circles`, `title`, `body`, `action` | — |
-| `LoadingSymbol` | Símbolo que respira (§5) | `size` | — |
+| `EmptyState` | La mascota (`MascotPair`, 104 dp) + `h3` + nota + acción opcional; con humor. La cara dice qué pasó: sin señal `soSo`, ya no existe o sin resultados `thinking`, falla nuestra `stressed`, primera vez `smitten`/`happy`/`excited`. Al tocarla actúa; a los 20 s se queda quieta | `face` (por defecto `calm`), `title`, `body`, `action` | — |
+| `LoadingSymbol` | La mascota tranquila que respira (§5); de menos de 40 dp (botones, fotos), el símbolo sin cara | `size` (56) | — |
 | `ArrivalOverlay` | Las mitades llegan y aparece una frase corta | `text`, `onDone` | — |
 | `AnswerCurtain` | La cortina (§5) sobre las dos respuestas; oculta el contenido hasta cerrarse | `active`, `left`/`right` (frutas), `onCovered`, `onDone` | cerrando, cerrada, abriendo, reducir movimiento |
 | `Mascot` | La mascota viva (§9.1): dos mitades, cada una con la cara de su mood y tocable por separado | `me`/`partner` (`fruit`, `face`, `react`, `onPress`), `gap`, `height` (187 en Inicio), `active` | reposo, actuando, detenida (`active` falso), reducir movimiento |
@@ -279,7 +279,9 @@ en el Catálogo de diseño (`/catalogo`).
      de 36 con aro (y punto si hay story nueva) abre las stories.
   5. **La pregunta**: el único bloque grande de color. En la fruta de tu pareja si ya contestó y te
      toca; en `surface` en los demás casos.
-  6. Días juntos (con compartir) y racha, en `num`, sin tarjeta.
+  6. Días juntos (con compartir) y racha, en `num`, sin tarjeta. En un **día especial** (redondo,
+     cifras repetidas, escalera o pares repetidos; `isSpecialDayCount`) el número va en tinta sobre
+     una pastilla partida en sus dos frutas: las dos, para que no parezca "de" uno.
   7. **Renglones discretos** de 52 dp con divisor `line`: distancia, un día como hoy, listas, cómo han
      andado, lenguajes del amor y la fecha especial próxima. Título a la izquierda y un dato corto.
 - **Pregunta del día:** `label` + racha en `Chip` con chispa; la pregunta en `h2`; `AnswerCard`
@@ -340,12 +342,13 @@ solo dato va debajo.
 ### 9.1 Mascota (D128)
 
 El símbolo con cara: las dos medias lunas (izquierda tú, derecha tu pareja) en estilo tonal y
-**una sola cara en tinta** (`#1B1B1F`) que cruza la rendija; se lee sobre las 7 frutas. Es un
+**media cara en tinta** (`#1B1B1F`) en cada una; juntas completan la expresión y se lee sobre las 7
+frutas. Es un
 personaje aparte del logo: puede inclinarse, separarse, brincar o derretirse (el logo no), pero
-**la rendija nunca se cierra** (las mitades se acercan como mucho 2). En el widget de mood siente
-lo que siente tu pareja; cada mood de `MOOD_OPTIONS` tiene su pose (`MASCOT_POSES` en
-`src/widgets/components/svg.ts`, mapa en `src/widgets/view.ts`); un emoji desconocido usa la
-tranquila. Chapitas, corazones, zz, confeti y gotas son los únicos adornos.
+**la rendija nunca se cierra** y ningún trazo la cruza. En el widget de mood siente lo que siente tu
+pareja, con **las mismas caras que en la app** (v0.18.1: `halfFace` de `src/lib/mascot.ts`; aquí solo
+se agrega la postura, `MASCOT_POSTURES` en `src/widgets/components/svg.ts`); un emoji desconocido usa
+la tranquila. Chapitas, corazones, zz, confeti y gotas son los únicos adornos.
 
 **En la app** (v0.18, D161; datos en `src/lib/mascot.ts`, dibujo en `Mascot`):
 
@@ -355,6 +358,12 @@ tranquila. Chapitas, corazones, zz, confeti y gotas son los únicos adornos.
   empuja una mitad hacia la otra, se recorre hacia afuera: siempre quedan 3 dp.
 - **En reposo** respira (3.6 s) y parpadea. **Al tocarla** actúa su mood una vez (2.4 a 3 s): cambia
   la cara, se mueve el cuerpo y salen sus cosas (corazones, zz, humo, una rebanada de pizza).
+- **La pregunta de hoy** (v0.18.1): quien ya contestó lleva un globito en `ink` con palomita, afuera de
+  su mitad; cuando ya están los dos, un corazón en cada uno. Si te toca, la mitad de tu pareja brinca
+  una vez al ver Inicio; cuando se completan, brincan las dos.
+- **De noche duerme** (v0.18.1): de 11 pm a 7 am en la hora de cada quien, ojos cerrados y zz (cara
+  `asleep`). El mood no cambia: sigue en la burbuja, y al tocarla despierta, lo actúa y se vuelve a
+  dormir.
 - **Con "reducir movimiento"** solo cambia la cara: nada se mueve ni sale.
 - **Se detiene** al salir de la pestaña o mandar la app a segundo plano.
 - Los movimientos se muestrean en JS (`sampleMotion`) y el hilo de UI solo interpola (D144).

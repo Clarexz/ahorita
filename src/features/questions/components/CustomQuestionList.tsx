@@ -55,7 +55,7 @@ export function CustomQuestionList() {
         </View>
       ) : isError ? (
         <EmptyState
-          art="circles"
+          face="soSo"
           title="No pudimos traer sus preguntas"
           body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
           action={{ label: 'Reintentar', onPress: () => void refetch() }}

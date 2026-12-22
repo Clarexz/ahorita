@@ -1,4 +1,5 @@
 import { FRUITS } from '@/lib/fruits';
+import { halfFace, MASCOT_MOODS, type MascotFaceKey } from '@/lib/mascot';
 
 import {
   clampProgress,
@@ -8,7 +9,7 @@ import {
   distShapeSvg,
   emptyShapeSvg,
   fillTop,
-  MASCOT_POSES,
+  MASCOT_POSTURES,
   mascotSvg,
   nextShapeSvg,
   SPARK_OFF_OPACITY,
@@ -17,9 +18,10 @@ import {
   streakShapeSvg,
   TONAL_OFFSET,
   tonal,
-  type MascotMood,
   type WidgetShapeOptions,
 } from '../components/svg';
+
+const MOODS: MascotFaceKey[] = ['calm', ...MASCOT_MOODS.map((m) => m.face)];
 
 const base: WidgetShapeOptions = { me: 'uva', partner: 'limon', size: 60 };
 const frost: WidgetShapeOptions = { ...base, style: 'frost' };
@@ -44,7 +46,7 @@ describe('tonal', () => {
 describe('compatibilidad con AndroidSVG', () => {
   const all = (o: WidgetShapeOptions) => [
     daysShapeSvg(o),
-    ...(Object.keys(MASCOT_POSES) as MascotMood[]).map((mood) => mascotSvg({ ...o, mood })),
+    ...MOODS.map((mood) => mascotSvg({ ...o, mood })),
     nextShapeSvg({ ...o, progress: 0.4 }),
     distShapeSvg({ ...o, km: 800 }),
     storyShapeSvg({ ...o, photo: 'data:image/jpeg;base64,AAAA', dot: true }),
@@ -91,24 +93,27 @@ describe('Mascota (mood)', () => {
   it('mitad izquierda tuya, derecha de tu pareja, con cara en tinta', () => {
     const svg = mascotSvg(base);
     expect(svg.indexOf(FRUITS.uva.hex)).toBeLessThan(svg.indexOf(FRUITS.limon.hex));
-    expect(svg).toContain('A46 46 0 0 0 46 96');
-    expect(svg).toContain('A46 46 0 0 1 54 96');
+    expect(svg).toContain('translate(100,0) scale(-1,1)');
     expect(svg).toContain('#1B1B1F');
   });
 
-  it('cada mood tiene su propia cara', () => {
-    const faces = Object.values(MASCOT_POSES).map((p) => p.face);
-    expect(new Set(faces).size).toBe(faces.length);
+  it('lleva los mismos trazos que la cara de la app, en las dos mitades', () => {
+    for (const mood of MOODS) {
+      for (const svg of [mascotSvg({ ...base, mood }), mascotSvg({ ...frost, mood })]) {
+        const { floatLeft, floatRight, melt, ...both } = halfFace(mood);
+        for (const d of Object.values(both)) expect(svg.split(d).length - 1).toBeGreaterThan(1);
+        for (const d of [floatLeft, floatRight, melt]) if (d) expect(svg).toContain(d);
+      }
+    }
   });
 
-  it('la rendija nunca se cierra: las mitades se acercan como mucho 2', () => {
-    for (const pose of Object.values(MASCOT_POSES))
-      expect(pose.gap ?? 0).toBeGreaterThanOrEqual(-2);
+  it('la rendija nunca se cierra: las mitades solo se separan', () => {
+    for (const p of Object.values(MASCOT_POSTURES)) expect(p.gap ?? 0).toBeGreaterThanOrEqual(0);
   });
 
-  it('las mitades se mueven con el mood', () => {
-    expect(mascotSvg({ ...base, mood: 'angry' })).toContain('translate(-5,0)');
-    expect(mascotSvg({ ...base, mood: 'smitten' })).toContain('rotate(9 46 96)');
+  it('la postura cambia con el mood', () => {
+    expect(mascotSvg({ ...base, mood: 'angry' })).toContain('translate(-4,0)');
+    expect(mascotSvg({ ...base, mood: 'cool' })).toContain('rotate(-4 50 96)');
     expect(mascotSvg({ ...base, mood: 'melting' })).toContain('a3.5 3.5');
     expect(mascotSvg(base)).not.toContain('a3.5 3.5');
   });
@@ -189,7 +194,7 @@ describe('Racha', () => {
 
 describe('Estado vacío', () => {
   it('la mascota tranquila', () => {
-    expect(emptyShapeSvg(base)).toBe(mascotSvg({ ...base, mood: 'neutral' }));
+    expect(emptyShapeSvg(base)).toBe(mascotSvg({ ...base, mood: 'calm' }));
   });
 });
 
@@ -205,7 +210,7 @@ describe('estilo Escarcha', () => {
   const fruitHexes = (): string[] => Object.values(FRUITS).map((f) => f.hex.toUpperCase());
   const shapes = (o: WidgetShapeOptions) => [
     daysShapeSvg(o),
-    ...(Object.keys(MASCOT_POSES) as MascotMood[]).map((mood) => mascotSvg({ ...o, mood })),
+    ...MOODS.map((mood) => mascotSvg({ ...o, mood })),
     nextShapeSvg({ ...o, progress: 0.4 }),
     distShapeSvg({ ...o, km: 800 }),
     storyShapeSvg({ ...o, photo: null, dot: true }),
