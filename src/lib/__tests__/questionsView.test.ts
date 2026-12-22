@@ -11,6 +11,7 @@ import {
   sortForMe,
   spicyCopy,
   streakHeadline,
+  streakDaysLabel,
 } from '../questionsView';
 
 const answer = (text: string | null, choice: number | null = null) => ({
@@ -141,5 +142,12 @@ describe('questionsView', () => {
     expect(filterByAnswer(qs, 'all')).toEqual(qs);
     expect(filterByAnswer(qs, 'unanswered').map((x) => x.id)).toEqual(['b', 'd']);
     expect(filterByAnswer(qs, 'answered').map((x) => x.id)).toEqual(['a', 'c']);
+  });
+});
+
+describe('streakDaysLabel', () => {
+  it('distingue singular y plural', () => {
+    expect(streakDaysLabel(1)).toBe('día seguido contestando');
+    expect(streakDaysLabel(48)).toBe('días seguidos contestando');
   });
 });

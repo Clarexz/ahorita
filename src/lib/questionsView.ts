@@ -161,3 +161,8 @@ export function filterByAnswer<T extends { answered_by_me: boolean }>(
   if (filter === 'all') return questions;
   return questions.filter((q) => (filter === 'answered' ? q.answered_by_me : !q.answered_by_me));
 }
+
+/** El texto junto a la racha grande en la pregunta: "48 días seguidos contestando". */
+export function streakDaysLabel(days: number): string {
+  return days === 1 ? 'día seguido contestando' : 'días seguidos contestando';
+}

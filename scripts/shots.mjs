@@ -40,7 +40,8 @@ const scenariosMode = args.includes('--scenarios');
 const positional = args.filter((a) => !a.startsWith('--'));
 
 // Los escenarios usan otra exportación (con el host simulado incrustado) para no pisar `dist`.
-const DIST = scenariosMode ? 'dist-scenarios' : 'dist';
+// `SHOTS_DIST` deja usar otra carpeta cuando hay varias sesiones capturando a la vez.
+const DIST = process.env.SHOTS_DIST || (scenariosMode ? 'dist-scenarios' : 'dist');
 
 if (!noBuild || !existsSync(DIST)) {
   const env = scenariosMode
@@ -90,7 +91,7 @@ try {
   for (const colorScheme of ['light', 'dark']) {
     for (const job of jobs) {
       const context = await browser.newContext({
-        viewport: { width: 412, height: 915 },
+        viewport: { width: job.scenario?.width ?? 412, height: 915 },
         deviceScaleFactor: 2,
         colorScheme,
         locale: 'es-MX',
@@ -125,7 +126,10 @@ try {
           ),
         );
         if (scrollHeight > 915) {
-          await page.setViewportSize({ width: 412, height: Math.min(scrollHeight + 80, 16000) });
+          await page.setViewportSize({
+            width: job.scenario?.width ?? 412,
+            height: Math.min(scrollHeight + 80, 16000),
+          });
           await page.waitForTimeout(400);
         }
         await page.screenshot({ path: file, fullPage: true });

@@ -1,5 +1,5 @@
 /**
- * Textos y reglas puras de la tarjeta "La próxima vez" de Inicio (v0.17, D159): según estén
+ * Textos y reglas puras de la cuenta de Inicio (v0.17, D159): según estén
  * juntos, esperando una visita o separados, y el bloque "¿Cómo les fue?" tras una visita.
  */
 import { formatNumber } from './dates';
@@ -28,14 +28,6 @@ export function apartNote(daysSince: number | null): string {
   if (daysSince === null) return 'Apunten su primera visita y vayan contando los días.';
   if (daysSince <= 0) return 'Hoy se despidieron.';
   return `Llevan ${plural(daysSince, 'día', 'días')} sin verse.`;
-}
-
-/** Línea chica de la fecha especial próxima: "Mesario en 28 días", "Aniversario mañana". */
-export function specialLine(c: Pick<Countdown, 'title' | 'emoji' | 'daysUntil'>): string {
-  const title = c.emoji ? `${c.emoji} ${c.title}` : c.title;
-  if (c.daysUntil <= 0) return `${title} hoy`;
-  if (c.daysUntil === 1) return `${title} mañana`;
-  return `${title} en ${formatNumber(c.daysUntil)} días`;
 }
 
 /** La primera cuenta que no es una visita (aniversario, mesario, cumpleaños, fechas propias). */

@@ -1,10 +1,12 @@
 import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { shareCardCopy, type ShareCardData } from '@/lib/shareCard';
+import { shareCardColors, type ShareCardStyle } from '@/lib/shareCardStyle';
 import { ThemeProvider, useTheme } from '@/theme';
 
-import { FruitDot } from './FruitDot';
-import { BrandSymbol } from './Symbol';
+import { SplitFill } from './SplitFill';
+import { BrandSymbol, SYMBOL_LEFT, SYMBOL_RIGHT } from './Symbol';
 import { Text } from './Text';
 import { Wordmark } from './Wordmark';
 
@@ -17,6 +19,8 @@ type Props = {
   /** Nombres que van junto a cada fruta; sin ellos solo se dibujan las frutas. */
   meName?: string;
   partnerName?: string;
+  /** Estilo de la tarjeta; por defecto claro. */
+  cardStyle?: ShareCardStyle;
   /** Reduce el lienzo para verlo en pantalla (el lienzo sigue siendo de 1080×1350). */
   scale?: number;
 };
@@ -24,11 +28,33 @@ type Props = {
 // Medidas en unidades del lienzo (no en dp de pantalla): la imagen sale de 1080×1350 px.
 const PAD = 96;
 const NUMBER_SIZE = 380;
+const LIGHT: ShareCardStyle = { kind: 'light' };
 
-function Canvas({ data, meName, partnerName }: Omit<Props, 'scale'>) {
-  const { colors, fruit } = useTheme();
+/** Punto de cada quien, con borde opcional (Mitades). */
+function Dot({ color, border }: { color: string; border: string | null }) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: color,
+        borderWidth: border ? 5 : 0,
+        borderColor: border ?? undefined,
+      }}
+    />
+  );
+}
+
+function Canvas({ data, meName, partnerName, cardStyle = LIGHT }: Omit<Props, 'scale'>) {
+  const { fruit } = useTheme();
   const copy = shareCardCopy(data);
   const partnerFruit = fruit.partner ?? fruit.me;
+  const tones = shareCardColors(cardStyle, fruit.me.key, partnerFruit.key);
+  const { background } = tones;
+  const inkStyle = { color: tones.ink };
   const isPercent = copy.unit === '%';
   // El número se achica con las cifras para caber en 888 de ancho; con 4+ cifras la unidad
   // baja debajo en vez de ir al lado.
@@ -41,22 +67,46 @@ function Canvas({ data, meName, partnerName }: Omit<Props, 'scale'>) {
       style={{
         width: SHARE_CARD_WIDTH,
         height: SHARE_CARD_HEIGHT,
-        backgroundColor: colors.bg,
+        backgroundColor: typeof background === 'string' ? background : background.first,
         padding: PAD,
         justifyContent: 'space-between',
       }}
     >
+      {typeof background === 'string' ? null : (
+        <View style={{ position: 'absolute', top: 0, left: 0 }}>
+          <SplitFill {...background} width={SHARE_CARD_WIDTH} height={SHARE_CARD_HEIGHT} />
+        </View>
+      )}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Wordmark size={84} layout="name" />
-        <BrandSymbol size={120} />
+        <Wordmark size={84} layout="name" ink={tones.ink} solid={tones.solidWordmark} />
+        {cardStyle.kind === 'light' || cardStyle.kind === 'dark' ? (
+          <BrandSymbol size={120} />
+        ) : (
+          <Svg width={120} height={120} viewBox="0 0 100 100">
+            {(
+              [
+                [SYMBOL_LEFT, tones.mine],
+                [SYMBOL_RIGHT, tones.theirs],
+              ] as const
+            ).map(([d, color]) => (
+              <Path
+                key={d}
+                d={d}
+                fill={color}
+                stroke={tones.border ?? 'none'}
+                strokeWidth={tones.border ? 4.5 : 0}
+                strokeLinejoin="round"
+              />
+            ))}
+          </Svg>
+        )}
       </View>
 
       <View style={{ gap: 28 }}>
         <Text
           variant="label"
-          tone="muted"
           numberOfLines={2}
-          style={{ fontSize: 44, lineHeight: 56, letterSpacing: 4.4 }}
+          style={{ color: tones.muted, fontSize: 44, lineHeight: 56, letterSpacing: 4.4 }}
         >
           {copy.label}
         </Text>
@@ -71,6 +121,7 @@ function Canvas({ data, meName, partnerName }: Omit<Props, 'scale'>) {
             variant="display"
             numberOfLines={1}
             style={{
+              ...inkStyle,
               fontSize: numberSize,
               lineHeight: numberSize * 0.95,
               letterSpacing: -numberSize * 0.03,
@@ -81,6 +132,7 @@ function Canvas({ data, meName, partnerName }: Omit<Props, 'scale'>) {
           <Text
             variant="h1"
             style={{
+              ...inkStyle,
               fontSize: isPercent ? numberSize * 0.45 : 112,
               lineHeight: isPercent ? numberSize * 0.5 : 124,
               letterSpacing: -2.5,
@@ -90,24 +142,36 @@ function Canvas({ data, meName, partnerName }: Omit<Props, 'scale'>) {
             {copy.unit}
           </Text>
         </View>
-        <Text variant="body" style={{ fontSize: 56, lineHeight: 72 }} numberOfLines={3}>
+        <Text
+          variant="body"
+          style={{ ...inkStyle, fontSize: 56, lineHeight: 72 }}
+          numberOfLines={3}
+        >
           {copy.line}
         </Text>
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 48 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20, flexShrink: 1 }}>
-          <FruitDot fruit={fruit.me} size={44} />
+          <Dot color={tones.mine} border={tones.border} />
           {meName ? (
-            <Text variant="ui" numberOfLines={1} style={{ fontSize: 44, lineHeight: 56 }}>
+            <Text
+              variant="ui"
+              numberOfLines={1}
+              style={{ ...inkStyle, fontSize: 44, lineHeight: 56 }}
+            >
               {meName}
             </Text>
           ) : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20, flexShrink: 1 }}>
-          <FruitDot fruit={partnerFruit} size={44} />
+          <Dot color={tones.theirs} border={tones.border} />
           {partnerName ? (
-            <Text variant="ui" numberOfLines={1} style={{ fontSize: 44, lineHeight: 56 }}>
+            <Text
+              variant="ui"
+              numberOfLines={1}
+              style={{ ...inkStyle, fontSize: 44, lineHeight: 56 }}
+            >
               {partnerName}
             </Text>
           ) : null}
@@ -118,8 +182,8 @@ function Canvas({ data, meName, partnerName }: Omit<Props, 'scale'>) {
 }
 
 /**
- * Tarjeta-imagen para compartir (racha, tiempo juntos, resultado de un juego). Siempre en tema
- * claro —la imagen no depende del modo del celular—, con las frutas de la pareja. `collapsable`
+ * Tarjeta-imagen para compartir (racha, tiempo juntos, resultado de un juego). No depende del modo
+ * del celular (claro por defecto, o el `cardStyle` elegido), con las frutas de la pareja. `collapsable`
  * en falso para que `captureRef` encuentre la vista en Android.
  */
 export function ShareCard({ scale = 1, ...rest }: Props) {

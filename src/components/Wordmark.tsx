@@ -12,6 +12,10 @@ type Props = {
   layout?: 'name' | 'horizontal' | 'stacked';
   left?: FruitLike;
   right?: FruitLike;
+  /** Color de las letras; por defecto la tinta del tema. */
+  ink?: string;
+  /** La "o" entera en la tinta, sin frutas (para ponerlo sobre un fondo de fruta). */
+  solid?: boolean;
 };
 
 // Rendija de la "o": 8 % del ancho de la letra, como en el símbolo.
@@ -21,10 +25,20 @@ const GAP = 0.08;
  * "ahorita" siempre en minúsculas (DISENO §3). La "o" se parte en las dos frutas con una rendija
  * de 8 %: dos copias de la letra recortadas a cada lado.
  */
-export function Wordmark({ size = 26, layout = 'horizontal', left, right }: Props) {
+export function Wordmark({
+  size = 26,
+  layout = 'horizontal',
+  left,
+  right,
+  ink,
+  solid = false,
+}: Props) {
   const { colors, fonts, fruit } = useTheme();
-  const leftColor = fruitHex(left ?? fruit.me);
-  const rightColor = fruitHex(right ?? fruit.partner ?? FRUITS[fruit.me.suggested]);
+  const textColor = ink ?? colors.ink;
+  const leftColor = solid ? textColor : fruitHex(left ?? fruit.me);
+  const rightColor = solid
+    ? textColor
+    : fruitHex(right ?? fruit.partner ?? FRUITS[fruit.me.suggested]);
   // Ancho real de la "o": se mide una vez y se recorta con él.
   const [oWidth, setOWidth] = useState(size * 0.6);
   const lineHeight = Math.round(size * 1.1);
@@ -43,7 +57,7 @@ export function Wordmark({ size = 26, layout = 'horizontal', left, right }: Prop
       accessibilityRole="image"
       style={{ flexDirection: 'row', height: lineHeight }}
     >
-      <RNText allowFontScaling={false} style={[glyph, { color: colors.ink }]}>
+      <RNText allowFontScaling={false} style={[glyph, { color: textColor }]}>
         ah
       </RNText>
       <View style={{ width: oWidth, height: lineHeight }}>
@@ -90,7 +104,7 @@ export function Wordmark({ size = 26, layout = 'horizontal', left, right }: Prop
           o
         </RNText>
       </View>
-      <RNText allowFontScaling={false} style={[glyph, { color: colors.ink }]}>
+      <RNText allowFontScaling={false} style={[glyph, { color: textColor }]}>
         rita
       </RNText>
     </View>

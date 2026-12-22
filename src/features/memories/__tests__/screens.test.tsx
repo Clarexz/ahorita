@@ -10,7 +10,6 @@ import { memoryWhen } from '../ago';
 import type { Memory } from '../api';
 import { MemoryDetail } from '../components/MemoryDetail';
 import { MemoryEditor } from '../components/MemoryEditor';
-import { OnThisDayCardView } from '../components/OnThisDayCard';
 import { PaperMap } from '../components/PaperMap';
 import { toPoints } from '../components/mapShared';
 
@@ -344,26 +343,6 @@ describe('editor de memoria', () => {
     expect(screen.getByText('¿Salir sin guardar?')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Salir' }));
     expect(mockBack).toHaveBeenCalled();
-  });
-});
-
-describe('Un día como hoy', () => {
-  it('muestra la etiqueta y abre la memoria', async () => {
-    const onPress = jest.fn();
-    await wrap(
-      <OnThisDayCardView
-        memory={memory('m1', 'Teotihuacán')}
-        yearsAgo={2}
-        extra={1}
-        onPress={onPress}
-      />,
-    );
-    expect(screen.getByText('Un día como hoy · hace 2 años')).toBeTruthy();
-    expect(screen.getByText('y 1 memoria más ese día')).toBeTruthy();
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Un día como hoy · hace 2 años: Teotihuacán' }),
-    );
-    expect(onPress).toHaveBeenCalled();
   });
 });
 

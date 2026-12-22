@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 
-import { BrandSymbol, Text, Wordmark } from '@/components';
+import { Text, Wordmark } from '@/components';
 import { useTheme } from '@/theme';
 
-/** Encabezado de Inicio: símbolo + nombre a la izquierda, la fecha corta a la derecha. */
+/** Encabezado de Inicio: el nombre y la fecha. Sin símbolo: la mascota ya lo es (DISENO §8). */
 export function HomeHeader({ date }: { date: string }) {
   const { spacing } = useTheme();
   return (
@@ -15,11 +15,8 @@ export function HomeHeader({ date }: { date: string }) {
         gap: spacing.md,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <BrandSymbol size={30} />
-        <Wordmark size={26} layout="name" />
-      </View>
-      <Text variant="note" tone="muted">
+      <Wordmark size={26} layout="name" />
+      <Text variant="note" tone="muted" style={{ flexShrink: 1 }}>
         {date}
       </Text>
     </View>

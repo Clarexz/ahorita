@@ -225,7 +225,7 @@ en el Catálogo de diseño (`/catalogo`).
 | `Screen` | Fondo `bg`, safe area, gutter 20, `scroll`, `refreshing`/`onRefresh` (indicador en tu fruta) | `scroll`, `padded` | refrescando |
 | `ScreenHeader` | Título `h1` + `label` opcional arriba + acción a la derecha; con `back` muestra flecha y texto de regreso | `title`, `label`, `right`, `back` | — |
 | `Text` | Escala §2.4 | `variant`; `tone` = `ink`·`muted`·`danger`·`success`·`onFruit` | — |
-| `Button` | Píldora de 50 dp | `primary` (`action`), `secondary` (`surface2` + `ink`), `ghost` (solo texto `ink` 600), `danger` (texto Chile); `fullWidth`, `icon`, `size: 'md'|'sm'`; sin `fullWidth` mide su contenido y respeta la alineación del padre (en un padre que estira, envuélvelo en `alignItems: 'flex-start'`) | normal, presionado (`tap`), deshabilitado (40 % opacidad), cargando (`LoadingSymbol` chico) |
+| `Button` | Píldora de 50 dp | `primary` (`action`), `secondary` (`surface2` + `ink`), `ghost` (solo texto `ink` 600), `danger` (texto Chile); `onFruit` (sobre fruta sólida: fondo `fruit.on`), `fullWidth`, `icon`, `size: 'md'|'sm'`; sin `fullWidth` mide su contenido y respeta la alineación del padre (en un padre que estira, envuélvelo en `alignItems: 'flex-start'`) | normal, presionado (`tap`), deshabilitado (40 % opacidad), cargando (`LoadingSymbol` chico) |
 | `GoogleButton` | "Continuar con Google": píldora de 50 dp con el logo "G" a color y borde de 1 dp, siguiendo las guías de marca de Google (claro: fondo `#FFFFFF`, borde `#747775`, texto `#1F1F1F`; oscuro: `#131314`, `#8E918F`, `#E3E3E3`). Son colores de Google, la misma excepción que las frutas (dominio, no tokens). Solo se muestra con `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`; va bajo un separador "o" después del formulario de correo | `onPress`, `loading`, `disabled`, `title` | normal, presionado, deshabilitado, cargando |
 | `IconButton` | Ícono tocable 48×48 | `plain`, `filled` (círculo `action`), `soft` (círculo `surface2`) | normal, presionado, deshabilitado |
 | `Card` | Superficie `surface`, radio 24, padding 18, sin sombra | `tone`: `surface` · `me` · `partner` (tinte de fruta); `onPress` | normal, presionado |
@@ -235,7 +235,7 @@ en el Catálogo de diseño (`/catalogo`).
 | `MoodBubble` | Burbuja con pico arriba en el tinte de la fruta: emoji + mood + nota | `fruit`, `empty` (contorno `line`, "¿Y tú?"), `note` (varias líneas), `pulse` (sube al llegar un mood nuevo: resorte; fundido con reducir movimiento) | vacío, cargando |
 | `FruitDot` | Punto de 12 dp de la fruta: "esto es de…" | `fruit`, `size` | — |
 | `FruitPicker` | Las 40 frutas por grupo de color (encabezado por grupo y rejilla de 4 columnas, D129); solo la que eligió tu pareja se bloquea con candado y "es de X" (D150), sugerida marcada; vista previa con `Symbol` | `value`, `partnerFruit`, `partnerName`, `onChange` | seleccionada (aro `ink`), bloqueada (30 %) |
-| `AnswerCard` | Respuesta de una persona: `FruitDot` + nombre + texto, fondo tinte de su fruta; `locked` muestra renglones borrosos y "Se abre cuando contestes." | `fruit`, `name`, `text`, `locked` | revelándose (§5) |
+| `AnswerCard` | Respuesta de una persona: `FruitDot` + nombre + texto, fondo tinte de su fruta; `solid` (ya abiertas) va en fruta sólida con todo en `fruit.on`; `locked` muestra renglones borrosos y "Se abre cuando contestes." | `fruit`, `name`, `text`, `locked` | revelándose (§5) |
 | `StatTile` | Número `num` + nota, sobre `surface`; tocable se achica al presionar | `value`, `label`, `icon`, `iconColor` (p. ej. tu fruta en la racha), `onPress`, `accessibilityHint` | presionado (si es tocable) |
 | `Chip` | Píldora `surface2` | `selected` (fondo `ink`, texto `bg`), `icon`, `iconColor` | seleccionado, deshabilitado |
 | `Segmented` | Píldora `surface` con opciones; la activa en `ink`. Mide lo que dicen (cada opción con `minWidth` 88); `fullWidth` la estira y reparte por igual | `options`, `value`, `fullWidth` | — |
@@ -247,6 +247,7 @@ en el Catálogo de diseño (`/catalogo`).
 | `EmptyState` | `Symbol` (o forma de widget) + `h3` + nota + acción opcional; con humor | `art`: `symbol`·`heart`·`bubble`·`dome`·`spark`·`circles`, `title`, `body`, `action` | — |
 | `LoadingSymbol` | Símbolo que respira (§5) | `size` | — |
 | `ArrivalOverlay` | Las mitades llegan y aparece una frase corta | `text`, `onDone` | — |
+| `AnswerCurtain` | La cortina (§5) sobre las dos respuestas; oculta el contenido hasta cerrarse | `active`, `left`/`right` (frutas), `onCovered`, `onDone` | cerrando, cerrada, abriendo, reducir movimiento |
 | `Mascot` | La mascota viva (§9.1): dos mitades, cada una con la cara de su mood y tocable por separado | `me`/`partner` (`fruit`, `face`, `react`, `onPress`), `gap`, `height` (187 en Inicio), `active` | reposo, actuando, detenida (`active` falso), reducir movimiento |
 | `MascotFace` | Media cara quieta, en un solo Svg | `face`, `side`, `height`, `fruit` (sin ella, solo la cara para ponerla sobre un fondo de fruta) | — |
 | `TabBar` | 5 pestañas solo ícono (con `accessibilityLabel`); activa = círculo de tu fruta (`on` encima) | — | activa (timing `base`) |
@@ -254,7 +255,7 @@ en el Catálogo de diseño (`/catalogo`).
 | `PermissionNote` | Estado de un permiso: activo, por pedir, bloqueado o solo-celular | `kind`: `notifications` · `location` (cada uno con sus textos) | — |
 | `Toggle`, `DateField`, `TimeField`, `CodeInput`, `InviteCode`, `AvatarPicker`, `SoftAskNote`, `Divider`, `FieldError` | Mismos contratos que antes, redibujados con estos tokens (Toggle encendido = tu fruta) | — | — |
 | `Sticker` | Sticker de stories: círculo de fruta con frase corta en display (manual §15) | `text`, `fruit` | — |
-| `ShareCard` | Tarjeta-imagen para compartir: lienzo vertical 1080×1350 siempre en **tema claro**, `Wordmark` + `Symbol`, etiqueta, número en display, línea y las dos frutas con nombre. Las medidas son del lienzo, no dp de pantalla (sale a 1080×1350 px). El hook `useShareCard` la captura con `captureRef` y la manda con `expo-sharing` | `data` (`streak`·`together`·`game`), `meName`, `partnerName`, `scale` (vista previa) | — |
+| `ShareCard` | Tarjeta-imagen para compartir: lienzo vertical 1080×1350 que no depende del modo del celular, `Wordmark` + `Symbol`, etiqueta, número en display, línea y las dos frutas con nombre. Las medidas son del lienzo, no dp de pantalla (sale a 1080×1350 px). `cardStyle` elige el estilo (§8; claro si no se pasa). El hook `useShareCard` la captura con `captureRef` y la manda con `expo-sharing` | `data` (`streak`·`together`·`game`), `meName`, `partnerName`, `scale` (vista previa) | — |
 
 **Retirados** (no se usan más): `Paper`, `Tape`, `Polaroid`, `Stamp`, `Doodle`, `FoldedNote`,
 `Note` (post-it), `PageHeader`, `GridColumns`, `GridScore`, `Tally`, `SealOverlay`,
@@ -275,7 +276,7 @@ en el Catálogo de diseño (`/catalogo`).
   3. **La mascota**, con 34 dp de aire arriba para lo que brinca. Tocar a tu pareja la hace actuar su
      mood; tocar tu mitad abre el selector y actúa al guardarlo.
   4. **Dos burbujas** con pico hacia su mitad: `FruitDot` + nombre, mood y mensaje completo. Un avatar
-     de 32 con aro (y punto si hay story nueva) abre las stories.
+     de 36 con aro (y punto si hay story nueva) abre las stories.
   5. **La pregunta**: el único bloque grande de color. En la fruta de tu pareja si ya contestó y te
      toca; en `surface` en los demás casos.
   6. Días juntos (con compartir) y racha, en `num`, sin tarjeta.

@@ -1,0 +1,107 @@
+import { useRouter } from 'expo-router';
+import { Pressable, View } from 'react-native';
+
+import { Button, Icon, Text } from '@/components';
+import { useStreak } from '@/features/questions';
+import { formatNumber } from '@/lib/dates';
+import type { HomeSummary } from '@/lib/home';
+import { streakView } from '@/lib/questionCopy';
+import { useTheme } from '@/theme';
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View>
+      <Text variant="num" numberOfLines={1} style={{ fontSize: 36, lineHeight: 40 }}>
+        {value}
+      </Text>
+      <Text variant="note" tone="muted">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Días juntos y racha, sin tarjeta. Los días y el ícono de compartir son un solo botón: los dos
+ * abren el festejo (D161). Sin fecha de aniversario, invita a ponerla.
+ */
+export function DaysRow({ summary }: { summary: HomeSummary }) {
+  const { colors, spacing, radius } = useTheme();
+  const router = useRouter();
+  const { streak } = useStreak();
+  const view = streak ? streakView(streak) : null;
+  const current = view?.kind === 'streak' ? view.current : 0;
+
+  let days;
+  if (summary.state === 'none') {
+    days = (
+      <View style={{ gap: spacing.sm, alignItems: 'flex-start' }}>
+        <Text variant="ui">¿Desde cuándo son ustedes?</Text>
+        <Button
+          title="Poner nuestra fecha"
+          variant="secondary"
+          size="sm"
+          onPress={() => router.push('/settings/couple')}
+        />
+      </View>
+    );
+  } else if (summary.state === 'future') {
+    days = (
+      <Stat
+        value={formatNumber(summary.daysUntil)}
+        label={summary.daysUntil === 1 ? 'día para empezar a contar' : 'días para empezar a contar'}
+      />
+    );
+  } else {
+    const label = summary.days === 1 ? 'día juntos' : 'días juntos';
+    days = (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${formatNumber(summary.days)} ${label}. Festejar y compartir`}
+        onPress={() => router.push('/together')}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.md,
+          minHeight: 60,
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <Stat value={formatNumber(summary.days)} label={label} />
+        <View
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: radius.pill,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.surface2,
+          }}
+        >
+          <Icon name="share" size={24} />
+        </View>
+      </Pressable>
+    );
+  }
+
+  const streakLabel = current === 1 ? 'día de racha' : 'días de racha';
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.lg }}>
+      <View style={{ flexGrow: 1 }}>{days}</View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${formatNumber(current)} ${streakLabel}`}
+        accessibilityHint="Abre las preguntas"
+        onPress={() => router.navigate('/questions')}
+        style={({ pressed }) => ({
+          flexGrow: 1,
+          minHeight: 60,
+          justifyContent: 'center',
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <Stat value={formatNumber(current)} label={streakLabel} />
+      </Pressable>
+    </View>
+  );
+}

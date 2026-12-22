@@ -6,6 +6,7 @@ import { formatAudioDuration, playbackProgress, spokenAudioDuration } from '@/li
 import { useTheme } from '@/theme';
 
 import { IconButton } from './IconButton';
+import { fruitOf, type FruitLike } from './Symbol';
 import { Text } from './Text';
 
 /** "Tu audio" -> "tu audio"; "Audio de Caleb" -> "audio de Caleb" (sin tocar el nombre). */
@@ -22,6 +23,7 @@ type ViewProps = {
   state?: 'ready' | 'loading' | 'error';
   /** A quién pertenece, para el lector de pantalla ("Audio de Caleb"). */
   label?: string;
+  onFruit?: FruitLike;
 };
 
 /** Burbuja de audio sin lógica de reproducción: botón, barra de avance y tiempo. */
@@ -32,12 +34,16 @@ function BubbleView({
   onToggle,
   state = 'ready',
   label = 'Audio',
+  onFruit,
 }: ViewProps) {
   const { colors, spacing, radius } = useTheme();
   const progress = playbackProgress(positionMs, durationMs);
   const started = playing || positionMs > 0;
   const time = formatAudioDuration(started ? positionMs : durationMs);
   const disabled = state !== 'ready';
+  // Sobre fruta sólida no hay `surface`: todo va en `on`, que contrasta con su fruta.
+  const fruit = onFruit ? fruitOf(onFruit) : null;
+  const onColor = fruit ? { color: fruit.on } : undefined;
 
   return (
     <View
@@ -47,15 +53,16 @@ function BubbleView({
         alignItems: 'center',
         gap: spacing.sm,
         minHeight: 56,
-        paddingLeft: spacing.xs,
-        paddingRight: spacing.lg,
-        backgroundColor: colors.surface,
+        paddingLeft: fruit ? 0 : spacing.xs,
+        paddingRight: fruit ? 0 : spacing.lg,
+        backgroundColor: fruit ? undefined : colors.surface,
         borderRadius: radius.pill,
       }}
     >
       <IconButton
         name={playing ? 'pause' : 'play'}
         variant="filled"
+        colorsOverride={fruit ? { background: fruit.on, icon: fruit.hex } : undefined}
         disabled={disabled}
         onPress={onToggle}
         accessibilityLabel={
@@ -65,7 +72,7 @@ function BubbleView({
         }
       />
       {state === 'error' ? (
-        <Text variant="note" tone="muted" style={{ flex: 1 }}>
+        <Text variant="note" tone="muted" style={[{ flex: 1 }, onColor]}>
           No se pudo cargar el audio.
         </Text>
       ) : (
@@ -78,20 +85,32 @@ function BubbleView({
               flex: 1,
               height: 6,
               borderRadius: radius.pill,
-              backgroundColor: colors.line,
+              backgroundColor: fruit ? undefined : colors.line,
               overflow: 'hidden',
             }}
           >
+            {fruit ? (
+              <View
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  height: 6,
+                  backgroundColor: fruit.on,
+                  opacity: 0.3,
+                }}
+              />
+            ) : null}
             <View
               style={{
                 width: `${progress * 100}%`,
                 height: 6,
                 borderRadius: radius.pill,
-                backgroundColor: colors.action,
+                backgroundColor: fruit ? fruit.on : colors.action,
               }}
             />
           </View>
-          <Text variant="ui" tone="muted" style={{ minWidth: 40, textAlign: 'right' }}>
+          <Text variant="ui" tone="muted" style={[{ minWidth: 40, textAlign: 'right' }, onColor]}>
             {time}
           </Text>
         </>
@@ -100,9 +119,9 @@ function BubbleView({
   );
 }
 
-type PlayerProps = { uri: string; durationMs: number; label?: string };
+type PlayerProps = { uri: string; durationMs: number; label?: string; onFruit?: FruitLike };
 
-function PlayerBubble({ uri, durationMs, label }: PlayerProps) {
+function PlayerBubble({ uri, durationMs, label, onFruit }: PlayerProps) {
   const player = useAudioPlayer(uri);
   const status = useAudioPlayerStatus(player);
 
@@ -128,6 +147,7 @@ function PlayerBubble({ uri, durationMs, label }: PlayerProps) {
       durationMs={durationMs > 0 ? durationMs : Math.round(status.duration * 1000)}
       onToggle={onToggle}
       label={label}
+      onFruit={onFruit}
     />
   );
 }
@@ -140,13 +160,15 @@ type Props = {
   error?: boolean;
   /** "Audio de Caleb", "Tu audio"... para lectores de pantalla. */
   label?: string;
+  /** Va sobre esa fruta sólida (`AnswerCard solid`): botón, barra y tiempo en su `on`. */
+  onFruit?: FruitLike;
 };
 
 /**
  * Audio de una respuesta (DISENO §7): play/pausa en `IconButton`, barra de avance sencilla y
  * el tiempo ("0:07"). Sobre una `surface` para leerse bien encima del tinte de la fruta.
  */
-export function AudioBubble({ uri, durationMs, error = false, label }: Props) {
+export function AudioBubble({ uri, durationMs, error = false, label, onFruit }: Props) {
   if (!uri) {
     return (
       <BubbleView
@@ -155,8 +177,9 @@ export function AudioBubble({ uri, durationMs, error = false, label }: Props) {
         durationMs={durationMs}
         state={error ? 'error' : 'loading'}
         label={label}
+        onFruit={onFruit}
       />
     );
   }
-  return <PlayerBubble uri={uri} durationMs={durationMs} label={label} />;
+  return <PlayerBubble uri={uri} durationMs={durationMs} label={label} onFruit={onFruit} />;
 }

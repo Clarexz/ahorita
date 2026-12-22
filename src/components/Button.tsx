@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { onColor, type Fruit } from '@/lib/fruits';
 import { useTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
@@ -20,6 +21,8 @@ type Props = {
   /** Ocupa todo el ancho (formularios, auth y onboarding). */
   fullWidth?: boolean;
   size?: 'md' | 'sm';
+  /** Va sobre una fruta sólida: toma la tinta que se lee encima de ella (DISENO §2.2). */
+  onFruit?: Fruit;
 };
 
 /** Botón del sistema (DISENO §7): píldora de 50 dp. Una sola `primary` por pantalla. */
@@ -32,23 +35,28 @@ export function Button({
   icon,
   fullWidth = false,
   size = 'md',
+  onFruit,
 }: Props) {
   const { colors, spacing, radius, type } = useTheme();
   const tap = useTapScale();
   const inactive = disabled || loading;
 
-  const bg = {
-    primary: colors.action,
-    secondary: colors.surface2,
-    ghost: undefined,
-    danger: undefined,
-  }[variant];
-  const fg = {
-    primary: colors.onAction,
-    secondary: colors.ink,
-    ghost: colors.ink,
-    danger: colors.danger,
-  }[variant];
+  const bg = onFruit
+    ? onFruit.on
+    : {
+        primary: colors.action,
+        secondary: colors.surface2,
+        ghost: undefined,
+        danger: undefined,
+      }[variant];
+  const fg = onFruit
+    ? onColor(onFruit.on)
+    : {
+        primary: colors.onAction,
+        secondary: colors.ink,
+        ghost: colors.ink,
+        danger: colors.danger,
+      }[variant];
 
   return (
     <Pressable

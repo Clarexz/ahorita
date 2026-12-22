@@ -1,5 +1,4 @@
 export type { LocationRow } from './api';
-export { DistanceCardView } from './components/DistanceCard';
 export {
   distanceKeys,
   useDistance,

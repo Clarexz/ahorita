@@ -159,7 +159,9 @@ export function Sheet({ visible, onClose, title, children }: Props) {
           ) : null}
           <ScrollView
             ref={scroll}
-            style={{ flexGrow: 0, flexShrink: 1 }}
+            // Llega a los bordes de la hoja: lo que sobresale un poco del contenido no se recorta.
+            style={{ flexGrow: 0, flexShrink: 1, marginHorizontal: -spacing.xl }}
+            contentContainerStyle={{ paddingHorizontal: spacing.xl }}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}

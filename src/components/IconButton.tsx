@@ -14,6 +14,8 @@ type Props = {
   disabled?: boolean;
   /** Obligatorio: el botón no tiene texto visible. */
   accessibilityLabel: string;
+  /** Colores propios (p. ej. sobre fruta sólida): fondo del círculo e ícono. */
+  colorsOverride?: { background: string; icon: string };
 };
 
 /** Ícono tocable de 48×48 (DISENO §7). */
@@ -23,6 +25,7 @@ export function IconButton({
   variant = 'plain',
   disabled = false,
   accessibilityLabel,
+  colorsOverride,
 }: Props) {
   const { colors, radius } = useTheme();
   const tap = useTapScale();
@@ -54,12 +57,18 @@ export function IconButton({
             alignItems: 'center',
             justifyContent: 'center',
             borderRadius: radius.pill,
-            backgroundColor: filled ? colors.action : soft ? colors.surface2 : undefined,
+            backgroundColor:
+              colorsOverride?.background ??
+              (filled ? colors.action : soft ? colors.surface2 : undefined),
           },
           tap.style,
         ]}
       >
-        <Icon name={name} size={24} color={filled ? colors.onAction : colors.ink} />
+        <Icon
+          name={name}
+          size={24}
+          color={colorsOverride?.icon ?? (filled ? colors.onAction : colors.ink)}
+        />
       </Animated.View>
     </Pressable>
   );

@@ -6,6 +6,7 @@ import {
   Avatar,
   AvatarPicker,
   AnswerCard,
+  AnswerCurtain,
   ArrivalOverlay,
   Button,
   GoogleButton,
@@ -488,6 +489,7 @@ function Catalog({ pair, onPair }: { pair: PairKey; onPair: (p: PairKey) => void
           />
           <AnswerCard fruit={fruit.partner ?? fruit.me} name="Ximena" locked />
           <AnswerCard fruit={fruit.me} name="Tú" text="Una cena larga y caminar sin rumbo." />
+          <CurtainDemo />
         </Section>
 
         <Section title="Listas y avisos">
@@ -699,6 +701,27 @@ function Catalog({ pair, onPair }: { pair: PairKey; onPair: (p: PairKey) => void
       {arrival ? (
         <ArrivalOverlay text="Ya contestaron los dos." onDone={() => setArrival(false)} />
       ) : null}
+    </View>
+  );
+}
+
+/** La cortina sobre dos respuestas en fruta sólida; el botón la vuelve a correr. */
+function CurtainDemo() {
+  const { fruit, spacing } = useTheme();
+  const [active, setActive] = useState(false);
+  const partner = fruit.partner ?? fruit.me;
+  return (
+    <View style={{ gap: spacing.md }}>
+      <AnswerCurtain
+        active={active}
+        left={fruit.me}
+        right={partner}
+        onDone={() => setActive(false)}
+      >
+        <AnswerCard solid grow fruit={fruit.me} name="Tú" text="Una cena larga." />
+        <AnswerCard solid grow fruit={partner} name="Ximena" text="Caminar sin rumbo." />
+      </AnswerCurtain>
+      <Button title="Correr la cortina" variant="secondary" onPress={() => setActive(true)} />
     </View>
   );
 }

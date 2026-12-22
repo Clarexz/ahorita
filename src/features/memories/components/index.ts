@@ -4,7 +4,6 @@ export { MemoriesTimeline } from './MemoriesTimeline';
 export { MemoryDetail } from './MemoryDetail';
 export { MemoryEditor, memoryErrorMessages } from './MemoryEditor';
 export { MemoryCard } from './MemoryCard';
-export { OnThisDayCard, OnThisDayCardView } from './OnThisDayCard';
 export { PaperMap } from './PaperMap';
 export { PhotoCarousel, photoAspect } from './PhotoCarousel';
 export { PhotoGrid } from './PhotoGrid';

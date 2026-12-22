@@ -10,7 +10,8 @@ import { Celebration } from './Celebration';
 
 /**
  * Avisos de preguntas en toda la app (se monta UNA vez en el layout raíz): Realtime con toasts,
- * y la celebración de "día completo" cuando se pide o cuando la pareja completa el día.
+ * y la celebración de "día completo" cuando la pareja completa el día y la pregunta no está a la
+ * vista (ahí corre la cortina de `QuestionView`).
  */
 export function QuestionsEvents() {
   const { couple, partner } = useCouple();
@@ -31,16 +32,23 @@ export function QuestionsEvents() {
             ? `${name} te está esperando en una pregunta pendiente.`
             : `${name} te está esperando para la pregunta de hoy.`,
       }),
-    onPartnerAnswered: () => toast.show({ message: `${name} ya contestó. Te toca.` }),
+    onPartnerAnswered: () => {
+      // Si ya contesté y la tengo a la vista, la cortina lo dice mejor que un "te toca".
+      if (card?.mine && useCelebrationStore.getState().onScreen === card.question.id) return;
+      toast.show({ message: `${name} ya contestó. Te toca.` });
+    },
   });
 
   // La pareja completa el día: yo ya había contestado (waiting) y ahora están los dos.
   const prevState = useRef<CardState | null>(null);
   const stateNow = card ? cardState(card) : null;
+  const questionId = card?.question.id ?? null;
   useEffect(() => {
-    if (prevState.current === 'waiting' && stateNow === 'both') celebrate();
+    // Con la pregunta a la vista no hay celebración a pantalla completa: corre la cortina.
+    const onScreen = useCelebrationStore.getState().onScreen === questionId;
+    if (prevState.current === 'waiting' && stateNow === 'both' && !onScreen) celebrate();
     prevState.current = stateNow;
-  }, [stateNow, celebrate]);
+  }, [stateNow, questionId, celebrate]);
 
   // Al pedirse la celebración se trae la racha nueva antes de mostrarla.
   const lastNonce = useRef(nonce);

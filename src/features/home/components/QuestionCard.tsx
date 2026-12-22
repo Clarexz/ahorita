@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { Button, Card, FruitDot, LoadingSymbol, Notice, Text } from '@/components';
+import { Button, Card, LoadingSymbol, Notice, Text } from '@/components';
 import { useCouple, useFruits } from '@/features/couple';
-import { PairDoneChip, useDailyQuestion } from '@/features/questions';
+import { useDailyQuestion } from '@/features/questions';
 import { errorMessage } from '@/lib/errors';
 import { FRUITS } from '@/lib/fruits';
 import { questionErrorKind } from '@/lib/questionCopy';
@@ -16,67 +16,65 @@ type ViewProps = {
   onOpen: () => void;
 };
 
-/** Texto de estado y de quién es el punto, según quién ya contestó. */
-export function questionStatus(card: QuestionCard, partnerName: string) {
+/** Texto de estado de la pregunta de hoy, según quién ya contestó. */
+export function questionStatus(card: QuestionCard, partnerName: string): string {
   const state = cardState(card);
-  if (state === 'both') return { text: 'Ya contestaron los dos.', dot: 'both' as const };
-  if (state === 'waiting') {
-    return { text: `Ya contestaste. Falta ${partnerName}.`, dot: 'me' as const };
-  }
-  return card.partner_answered
-    ? { text: 'Ya contestó. Ahora tú.', dot: 'partner' as const }
-    : { text: 'Te toca a ti.', dot: 'me' as const };
+  if (state === 'both') return 'Ya contestaron los dos';
+  if (state === 'waiting') return `Ya contestaste. Falta ${partnerName}.`;
+  return card.partner_answered ? `${partnerName} ya contestó. Te toca.` : 'Te toca.';
 }
 
-/** La tarjeta con la pregunta de hoy, quién va y el botón (sin datos remotos). */
+/**
+ * La pregunta de hoy, el único bloque grande de color de Inicio (DISENO §8): va en la fruta de tu
+ * pareja cuando ya contestó y te toca; en los demás casos, tranquila sobre `surface`.
+ */
 export function QuestionCardView({ card, partnerName, onOpen }: ViewProps) {
-  const { spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const fruits = useFruits();
   const partnerFruit = fruits.partner ?? FRUITS[fruits.me.suggested];
   const status = questionStatus(card, partnerName);
-  const toAnswer = cardState(card) === 'unanswered';
-  const done = status.dot === 'both';
-  return (
-    <Card accent={done ? 'pair' : undefined} style={{ padding: 20, gap: spacing.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Text variant="label" tone="muted" style={{ flex: 1 }}>
-          Pregunta del día
+  const state = cardState(card);
+
+  if (state === 'both') {
+    return (
+      <Card
+        onPress={onOpen}
+        accessibilityLabel={`${status}. Ver las respuestas de hoy`}
+        style={{ padding: 22, gap: spacing.xs, borderRadius: radius.sheet }}
+      >
+        <Text variant="h3">{status}</Text>
+        <Text variant="ui" tone="muted">
+          Ver las respuestas de hoy
         </Text>
-        {done ? <PairDoneChip label="Listo" /> : null}
-      </View>
-      <Text variant="h3" numberOfLines={4}>
+      </Card>
+    );
+  }
+
+  const solid = state === 'unanswered' && card.partner_answered ? partnerFruit : null;
+  const ink = solid ? { color: solid.on } : null;
+  return (
+    <View
+      style={{
+        backgroundColor: solid ? solid.hex : colors.surface,
+        borderRadius: radius.sheet,
+        padding: 22,
+        gap: 14,
+        alignItems: 'flex-start',
+      }}
+    >
+      <Text variant="ui" style={ink}>
+        {status}
+      </Text>
+      <Text variant="h2" style={ink}>
         {card.question.text}
       </Text>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: spacing.md,
-          marginTop: spacing.xs,
-        }}
-      >
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          {status.dot === 'both' ? (
-            <View style={{ flexDirection: 'row', gap: 2 }}>
-              <FruitDot fruit={fruits.me} />
-              <FruitDot fruit={partnerFruit} />
-            </View>
-          ) : (
-            <FruitDot fruit={status.dot === 'me' ? fruits.me : partnerFruit} />
-          )}
-          <Text variant="note" tone="muted" style={{ flex: 1 }}>
-            {status.text}
-          </Text>
-        </View>
-        <Button
-          title={toAnswer ? 'Contestar' : 'Ver respuestas'}
-          variant={toAnswer ? 'primary' : 'secondary'}
-          size="sm"
-          onPress={onOpen}
-        />
-      </View>
-    </Card>
+      <Button
+        title={state === 'unanswered' ? 'Contestar' : 'Ver mi respuesta'}
+        variant={state === 'unanswered' ? 'primary' : 'secondary'}
+        onFruit={solid ?? undefined}
+        onPress={onOpen}
+      />
+    </View>
   );
 }
 
