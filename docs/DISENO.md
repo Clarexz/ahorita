@@ -77,13 +77,35 @@ fondo. Se separa con superficies, **no con sombras**. Las frutas no cambian entr
   `resolveFruits()` decide; SQL lo replica en `private.effective_fruit`.
 - En el tema: `theme.fruit.me` y `theme.fruit.partner` (objeto `Fruit`: `hex`, `on`, `name`).
 - **Tinte de fruta** (respuestas sin abrir, historial): la fruta mezclada al **22 %** sobre Hueso en
-  claro y al **16 %** sobre Noche en oscuro (`theme.tint(fruit)`). El texto encima siempre es `ink`.
-- **Burbujas de Inicio** (v0.18): en claro llevan el tinte; en oscuro son **neutras** (`surface`) y
-  solo el `FruitDot` dice de quién son. Los tintes en oscuro se ven lodosos.
+  claro (`theme.tint(fruit)`). **En oscuro no hay tinte** (v0.18.3, D175): se ven lodosos, así que la
+  tarjeta va en `surface` y la fruta aparece viva en un `FruitDot`, un aro o una etiqueta ("Te toca").
+  El texto encima siempre es `ink`.
+- **Burbujas de Inicio** (v0.18): la misma regla; en oscuro solo el aro dice de quién son.
 - **Fruta sólida** (v0.18): un bloque completo en la fruta de alguien dice "esto es suyo": la
   pregunta que tu pareja ya contestó y las dos respuestas ya abiertas. **Un solo bloque sólido
   grande por pantalla** (la pareja de respuestas cuenta como uno). Texto y botón encima en
   `fruit.on`; nunca `ink` ni `inkMuted`.
+
+#### 2.2.1 Color de categorías, temas y juegos (D174, `src/lib/topicColors.ts`)
+
+Cada categoría y cada juego tiene su **tono** (`TOPIC_HUES`); los temas reutilizan los de las categorías.
+Prototipo aprobado: `docs/design/color-v0.18.3/`.
+
+- **Una fruta es una persona; un tono es una cosa.** La fruta es viva y va en círculos, puntos y
+  etiquetas. El tono es suave y va en una **tarjeta entera** o un **encabezado**, nunca en un círculo ni en
+  la mascota.
+- Claridad e intensidad fijas en OKLCH; solo cambia el tono. `theme.topicColors(llave)` da `bg`, `art`
+  (el dibujo grande, la pista de una barra) y `muted` (texto secundario, en lugar de `inkMuted`).
+
+  | | `bg` | `art` | `muted` |
+  |---|---|---|---|
+  | Claro | 0.905 / 0.06 | 0.81 / 0.095 | 0.40 / 0.05 |
+  | Oscuro | 0.35 / 0.072 | 0.46 / 0.095 | 0.84 / 0.035 |
+
+- Una llave desconocida (categoría nueva en el servidor) toma siempre el mismo tono; al agregarla a
+  `content/`, se le da el suyo.
+- No se usan para acciones ni estados. Dentro de una categoría o un juego, preguntas y opciones siguen
+  neutras: ahí manda quién contestó.
 
 ### 2.3 Semánticos (D101)
 
@@ -224,11 +246,12 @@ en el Catálogo de diseño (`/catalogo`).
 |---|---|---|---|
 | `Screen` | Fondo `bg`, safe area, gutter 20, `scroll`, `refreshing`/`onRefresh` (indicador en tu fruta) | `scroll`, `padded` | refrescando |
 | `ScreenHeader` | Título `h1` + `label` opcional arriba + acción a la derecha; con `back` muestra flecha y texto de regreso | `title`, `label`, `right`, `back` | — |
+| `TopicHeader` | Encabezado de lado a lado en el color de una categoría, tema o juego (§2.2.1), hasta la barra de estado. Va en `Screen padded={false} topColor={...}` | `topic`, `title`, `body`, `note`, `emoji` o `icon` (dibujo de la esquina), `back`, `onBack` | — |
 | `Text` | Escala §2.4 | `variant`; `tone` = `ink`·`muted`·`danger`·`success`·`onFruit` | — |
 | `Button` | Píldora de 50 dp | `primary` (`action`), `secondary` (`surface2` + `ink`), `ghost` (solo texto `ink` 600), `danger` (texto Chile); `onFruit` (sobre fruta sólida: fondo `fruit.on`), `fullWidth`, `icon`, `size: 'md'|'sm'`; sin `fullWidth` mide su contenido y respeta la alineación del padre (en un padre que estira, envuélvelo en `alignItems: 'flex-start'`) | normal, presionado (`tap`), deshabilitado (40 % opacidad), cargando (`LoadingSymbol` chico) |
 | `GoogleButton` | "Continuar con Google": píldora de 50 dp con el logo "G" a color y borde de 1 dp, siguiendo las guías de marca de Google (claro: fondo `#FFFFFF`, borde `#747775`, texto `#1F1F1F`; oscuro: `#131314`, `#8E918F`, `#E3E3E3`). Son colores de Google, la misma excepción que las frutas (dominio, no tokens). Solo se muestra con `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`; va bajo un separador "o" después del formulario de correo | `onPress`, `loading`, `disabled`, `title` | normal, presionado, deshabilitado, cargando |
 | `IconButton` | Ícono tocable 48×48 | `plain`, `filled` (círculo `action`), `soft` (círculo `surface2`) | normal, presionado, deshabilitado |
-| `Card` | Superficie `surface`, radio 24, padding 18, sin sombra | `tone`: `surface` · `me` · `partner` (tinte de fruta); `onPress` | normal, presionado |
+| `Card` | Superficie `surface`, radio 24, padding 18, sin sombra | `tone`: `surface` · `me` · `partner` (tinte de fruta; neutra en oscuro); `topic` (color de una categoría, tema o juego); `onPress` | normal, presionado |
 | `Symbol` | §3 | `size`, `left`/`right` (`Fruit` o llave), `animate`: `none`·`arrive`·`breathe` | — |
 | `Wordmark` | §3 | `size`, `layout`: `name`·`horizontal`·`stacked` | — |
 | `Avatar` | Foto o inicial sobre `surface2`; aro de fruta 3 dp con separación `bg` | `size`, `fruit`, `ring`, `newDot` (punto de story nueva); `initialOf(nombre)` se exporta aparte | cargando, sin foto |
@@ -289,6 +312,9 @@ en el Catálogo de diseño (`/catalogo`).
 - **Pregunta del día:** `label` + racha en `Chip` con chispa; la pregunta en `h2`; `AnswerCard`
   de tu pareja (cerrada hasta que contestes) y tu `Input`; al contestar, si tu pareja ya lo hizo, la cortina (§5)
   y las dos respuestas en su fruta sólida; comentarios en burbujas `surface` con `FruitDot`.
+- **Preguntas y Juegos** (v0.18.3): categorías en 2 columnas y temas en carrusel, en su color, con el
+  emoji arriba y el nombre abajo; los juegos, en su color con su ícono grande asomado en la esquina
+  (`GameCard`). Al entrar, el color sigue en el `TopicHeader`.
 - **Listas de cosas** (memorias, eventos, listas, visitas): agrupadas por mes con `h3` en
   minúscula ("noviembre") y conteo en `note`. Fotos con radio 24, sin marco.
 - **Más:** `ListGroup` "De a dos" (Cuentas regresivas, Listas, Juegos, Distancia, Visitas,

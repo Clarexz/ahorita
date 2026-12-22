@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
 
@@ -26,7 +26,29 @@ type Props = {
    * último. Pasa `null`/`false` para ocultarlo.
    */
   floating?: ReactNode;
+  /**
+   * Color de la franja de la barra de estado cuando arriba hay un `TopicHeader`: el contenido
+   * empieza pegado a ella para que se vea una sola pieza.
+   */
+  topColor?: string;
 };
+
+function StatusBarFill({ color }: { color: string }) {
+  const { top } = useSafeAreaInsets();
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: top,
+        backgroundColor: color,
+      }}
+    />
+  );
+}
 
 /** Contenedor de pantalla: fondo `bg`, safe area y gutter de 20 dp (DISENO §7). */
 export function Screen({
@@ -37,18 +59,20 @@ export function Screen({
   onRefresh,
   fill = false,
   floating,
+  topColor,
 }: Props) {
   const { colors, page, spacing, fruit, motion } = useTheme();
   const reduced = useReducedMotion();
   const fadeMs = reduced ? motion.reduced : motion.base.duration;
   const padding = {
     paddingHorizontal: padded ? page.gutter : 0,
-    paddingTop: spacing.lg,
+    paddingTop: topColor ? 0 : spacing.lg,
     // Con algo flotando, deja espacio para que no tape el final del contenido.
     paddingBottom: floating ? spacing.xxxl * 3 : spacing.xl,
   };
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      {topColor ? <StatusBarFill color={topColor} /> : null}
       <SafeAreaView style={styles.root}>
         {scroll ? (
           <KeyboardAwareScrollView

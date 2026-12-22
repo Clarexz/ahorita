@@ -1,9 +1,8 @@
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { EmptyState, Icon, LoadingSymbol, Screen, Text } from '@/components';
+import { BackLink, EmptyState, LoadingSymbol, Screen } from '@/components';
 import { errorMessage } from '@/lib/errors';
-import { useTheme } from '@/theme';
 
 /** Volver; si se entró por un aviso (sin historial) cae en el hub de juegos. */
 export function useGoBack() {
@@ -15,28 +14,7 @@ export function useGoBack() {
 }
 
 export function BackBar() {
-  const { spacing } = useTheme();
-  const goBack = useGoBack();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Atrás"
-      onPress={goBack}
-      hitSlop={spacing.sm}
-      style={({ pressed }) => ({
-        alignSelf: 'flex-start',
-        minHeight: 48,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        marginLeft: -spacing.xs,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <Icon name="back" size={24} />
-      <Text variant="ui">Atrás</Text>
-    </Pressable>
-  );
+  return <BackLink label="Atrás" onPress={useGoBack()} />;
 }
 
 /** ¿El error es "ya no existe" (clave estable del servidor)? */

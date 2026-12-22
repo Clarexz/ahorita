@@ -15,7 +15,7 @@ type Props = {
 
 /** Renglón de una lista de preguntas (categoría o tema): texto, estado y quién ya contestó. */
 export function QuestionRow({ question: q, partnerName, onPress }: Props) {
-  const { spacing } = useTheme();
+  const { spacing, radius, isDark } = useTheme();
   const fruits = usePairFruits();
   const state = categoryRowState(q);
   const note =
@@ -26,6 +26,8 @@ export function QuestionRow({ question: q, partnerName, onPress }: Props) {
         : state === 'partner'
           ? `${partnerName} contestó. Te toca.`
           : null;
+  // En oscuro la tarjeta es neutra: la etiqueta en su fruta dice que te espera (D175).
+  const turnPill = isDark && state === 'partner';
   return (
     <Card
       tone={state === 'partner' ? 'partner' : 'surface'}
@@ -36,16 +38,31 @@ export function QuestionRow({ question: q, partnerName, onPress }: Props) {
       <Text variant="bodyStrong">{q.text}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <Text variant="note" tone="muted" style={{ flex: 1 }}>
-          {note ?? 'Sin contestar.'}
+          {turnPill ? `${partnerName} ya contestó.` : (note ?? 'Sin contestar.')}
         </Text>
-        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
-          <View style={{ opacity: q.answered_by_me ? 1 : 0.25 }}>
-            <FruitDot fruit={fruits.me} />
+        {turnPill ? (
+          <View
+            style={{
+              backgroundColor: fruits.partner.hex,
+              borderRadius: radius.pill,
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.xs,
+            }}
+          >
+            <Text variant="ui" style={{ color: fruits.partner.on, fontSize: 14, lineHeight: 20 }}>
+              Te toca
+            </Text>
           </View>
-          <View style={{ opacity: q.answered_by_partner ? 1 : 0.25 }}>
-            <FruitDot fruit={fruits.partner} />
+        ) : (
+          <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+            <View style={{ opacity: q.answered_by_me ? 1 : 0.25 }}>
+              <FruitDot fruit={fruits.me} />
+            </View>
+            <View style={{ opacity: q.answered_by_partner ? 1 : 0.25 }}>
+              <FruitDot fruit={fruits.partner} />
+            </View>
           </View>
-        </View>
+        )}
       </View>
     </Card>
   );

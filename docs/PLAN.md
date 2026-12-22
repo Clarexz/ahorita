@@ -1314,6 +1314,14 @@ correcciones: las que salgan van en un parche o en la v0.18.3.
    Cuidado con la regla "la fruta dice quién es quién": esos colores no deben leerse como una persona.
 3. Tintes más limpios en modo oscuro en el resto de las pantallas.
 
+**Confirmado con el usuario** (2026-12-22, D174 y D175; prototipo en `docs/design/color-v0.18.3/`): tarjeta
+entera en su color suave y, en oscuro, lo de tu pareja neutro con su fruta viva.
+
+**Nota:** aún no prueban las versiones anteriores en los celulares, así que el punto 1 quedó sin
+correcciones: las que salgan van en un parche o en la v0.18.4.
+
+**Entregable APK:** `v0.18.3` (sin cambios de servidor).
+
 #### v0.18.4 — Microdetalles
 
 1. Correcciones de la v0.18.3.
@@ -1382,6 +1390,8 @@ Estamos cerca de la v1.0.0, pero antes faltan:
 
 **Pruebas en el celular pendientes** (una línea por release, con su lista en `docs/releases/`):
 
+- **v0.18.3** (`v0.18.3.md`): solo se ha visto en web; en el celular faltan el color hasta la barra de
+  estado y los nombres largos con letra grande.
 - **v0.18.2** (`v0.18.2.md`): solo se ha visto en web; en el celular faltan que cada festejo salga una sola
   vez y compartir las tarjetas nuevas, de racha y de juegos.
 - **v0.18.1** (`v0.18.1.md`): solo se ha visto en web; en el celular faltan el widget de mood, la mascota

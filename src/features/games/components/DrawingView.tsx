@@ -12,6 +12,7 @@ import {
   Screen,
   Sheet,
   Text,
+  TopicHeader,
   useToast,
 } from '@/components';
 import { DrawingPad } from '@/features/stories/components/DrawingPad';
@@ -40,7 +41,7 @@ import {
 } from '../hooks';
 import { ProgressRow } from './RoundProgress';
 import { useNames } from './useNames';
-import { BackBar, ErrorPage, LoadingPage, isGone, useGoBack } from './ui';
+import { ErrorPage, LoadingPage, isGone, useGoBack } from './ui';
 
 /** Lienzo con el dibujo ya enviado (siempre claro, como cuando se dibujó). */
 function DrawingSheet({ strokes, width }: { strokes: Stroke[]; width: number }) {
@@ -99,7 +100,7 @@ function titleFor(turn: ReturnType<typeof drawingTurn>, d: Drawing): string {
 
 /** Pantalla `/drawing/<id>`: dibujar, adivinar y ver el resultado de un reto de dibujo. */
 export function DrawingView({ id }: { id: string }) {
-  const { spacing, page } = useTheme();
+  const { spacing, page, topicColors } = useTheme();
   const toast = useToast();
   const router = useRouter();
   const goBack = useGoBack();
@@ -201,18 +202,22 @@ export function DrawingView({ id }: { id: string }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen scroll refreshing={isRefetching} onRefresh={() => void refetch()}>
-        <View style={{ gap: spacing.lg }}>
-          <BackBar />
-          <View style={{ gap: spacing.xs }}>
-            <Text variant="label" tone="muted">
-              {finished ? 'Resultado' : 'Reto de dibujo'}
-            </Text>
-            <Text variant="h1" accessibilityRole="header">
-              {titleFor(turn, drawing)}
-            </Text>
-          </View>
-
+      <Screen
+        scroll
+        padded={false}
+        topColor={topicColors('drawing').bg}
+        refreshing={isRefetching}
+        onRefresh={() => void refetch()}
+      >
+        <TopicHeader
+          topic="drawing"
+          icon="pencil"
+          title={titleFor(turn, drawing)}
+          body={finished ? 'Resultado' : 'Reto de dibujo'}
+          back="Atrás"
+          onBack={goBack}
+        />
+        <View style={{ gap: spacing.lg, paddingHorizontal: page.gutter, paddingTop: spacing.xl }}>
           {turn === 'drawing' ? (
             <>
               <Card tone="me">

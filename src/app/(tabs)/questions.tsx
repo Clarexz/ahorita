@@ -33,7 +33,7 @@ import { pendingByCategory, streakHeadline } from '@/lib/questionsView';
 import { page, useTheme } from '@/theme';
 
 export default function QuestionsScreen() {
-  const { spacing, colors, fruit } = useTheme();
+  const { spacing, fruit, topicColors } = useTheme();
   const partnerFruit = fruit.partner ?? FRUITS[fruit.me.suggested];
   const router = useRouter();
   const { members, me, partner } = useCouple();
@@ -169,30 +169,30 @@ export default function QuestionsScreen() {
                                     params: { slug: c.slug },
                                   })
                             }
-                            style={{ padding: spacing.md, minHeight: 64, justifyContent: 'center' }}
+                            topic={c.slug}
+                            style={{
+                              padding: spacing.md,
+                              minHeight: 92,
+                              justifyContent: 'space-between',
+                            }}
                           >
                             <View
                               style={{
                                 flexDirection: 'row',
                                 alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: spacing.sm,
+                                justifyContent: 'space-between',
                               }}
                             >
-                              <Text variant="h3" accessibilityElementsHidden>
+                              <Text variant="h2" accessibilityElementsHidden>
                                 {c.emoji}
                               </Text>
-                              <Text
-                                variant="ui"
-                                style={{ flexShrink: 1, textAlign: 'center' }}
-                                numberOfLines={2}
-                              >
-                                {c.name}
-                              </Text>
                               {locked ? (
-                                <Icon name="lock" size={18} color={colors.inkMuted} />
+                                <Icon name="lock" size={18} color={topicColors(c.slug).muted} />
                               ) : null}
                             </View>
+                            <Text variant="ui" numberOfLines={2}>
+                              {c.name}
+                            </Text>
                             {waiting > 0 ? (
                               <View
                                 accessibilityElementsHidden
@@ -281,6 +281,7 @@ export default function QuestionsScreen() {
                                     params: { slug: p.slug },
                                   })
                             }
+                            topic={p.slug}
                             style={{ padding: spacing.md, gap: spacing.sm, minHeight: 132 }}
                           >
                             <View
@@ -294,16 +295,19 @@ export default function QuestionsScreen() {
                                 {p.emoji}
                               </Text>
                               {locked ? (
-                                <Icon name="lock" size={18} color={colors.inkMuted} />
+                                <Icon name="lock" size={18} color={topicColors(p.slug).muted} />
                               ) : null}
                             </View>
                             <Text variant="ui" numberOfLines={2} style={{ flex: 1 }}>
                               {p.name}
                             </Text>
                             {locked || status === 'empty' ? null : (
-                              <PackProgress value={packProgress(p)} />
+                              <PackProgress
+                                value={packProgress(p)}
+                                track={topicColors(p.slug).art}
+                              />
                             )}
-                            <Text variant="note" tone="muted">
+                            <Text variant="note" style={{ color: topicColors(p.slug).muted }}>
                               {packCompactNote(status, p)}
                             </Text>
                           </Card>

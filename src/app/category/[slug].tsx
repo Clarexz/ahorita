@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
 
-import { EmptyState, LoadingSymbol, Screen, ScreenHeader, Segmented, Text } from '@/components';
+import { EmptyState, LoadingSymbol, Screen, Segmented, TopicHeader } from '@/components';
 import { useCouple } from '@/features/couple';
 import { QuestionRow, useCategories, useCategoryQuestions } from '@/features/questions';
 import { filterByAnswer, sortForMe, type AnswerFilter } from '@/lib/questionsView';
@@ -16,7 +16,7 @@ const FILTER_OPTIONS = [
 ] as const;
 
 export default function CategoryScreen() {
-  const { spacing, fruit } = useTheme();
+  const { spacing, page, fruit, topicColors } = useTheme();
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { partner } = useCouple();
@@ -32,46 +32,46 @@ export default function CategoryScreen() {
 
   const header = (
     <View style={{ gap: spacing.xl, paddingBottom: spacing.xl }}>
-      <View style={{ gap: spacing.sm }}>
-        <ScreenHeader title={category?.name ?? 'Preguntas'} back="Preguntas" />
-        {category ? (
-          <Text variant="body" tone="muted">
-            {category.description}
-          </Text>
+      <TopicHeader
+        topic={slug}
+        title={category?.name ?? 'Preguntas'}
+        body={category?.description}
+        note={
+          list.questions.length > 0
+            ? `${list.questions.length === 1 ? '1 pregunta' : `${list.questions.length} preguntas`} · ${done} contestadas por los dos`
+            : undefined
+        }
+        emoji={category?.emoji}
+        back="Preguntas"
+      />
+      <View style={{ gap: spacing.xl, paddingHorizontal: page.gutter }}>
+        {!list.isLoading && !list.isError && list.questions.length > 0 ? (
+          <Segmented
+            fullWidth
+            accessibilityLabel="Filtrar preguntas"
+            options={FILTER_OPTIONS}
+            value={filter}
+            onChange={setFilter}
+          />
         ) : null}
-        {list.questions.length > 0 ? (
-          <Text variant="note" tone="muted">
-            {list.questions.length === 1 ? '1 pregunta' : `${list.questions.length} preguntas`}
-            {` · ${done} contestadas por los dos`}
-          </Text>
+        {list.isLoading ? (
+          <View style={{ alignItems: 'center', paddingVertical: spacing.xxl }}>
+            <LoadingSymbol accessibilityLabel="Cargando las preguntas" />
+          </View>
+        ) : list.isError ? (
+          <EmptyState
+            face="soSo"
+            title="No pudimos abrir esta categoría"
+            body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
+            action={{ label: 'Reintentar', onPress: () => void list.refetch() }}
+          />
         ) : null}
       </View>
-      {!list.isLoading && !list.isError && list.questions.length > 0 ? (
-        <Segmented
-          fullWidth
-          accessibilityLabel="Filtrar preguntas"
-          options={FILTER_OPTIONS}
-          value={filter}
-          onChange={setFilter}
-        />
-      ) : null}
-      {list.isLoading ? (
-        <View style={{ alignItems: 'center', paddingVertical: spacing.xxl }}>
-          <LoadingSymbol accessibilityLabel="Cargando las preguntas" />
-        </View>
-      ) : list.isError ? (
-        <EmptyState
-          face="soSo"
-          title="No pudimos abrir esta categoría"
-          body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
-          action={{ label: 'Reintentar', onPress: () => void list.refetch() }}
-        />
-      ) : null}
     </View>
   );
 
   return (
-    <Screen>
+    <Screen padded={false} topColor={topicColors(slug).bg}>
       <FlashList
         showsVerticalScrollIndicator={false}
         data={questions}
@@ -101,11 +101,13 @@ export default function CategoryScreen() {
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         ListFooterComponent={<View style={{ height: spacing.xl }} />}
         renderItem={({ item: q }) => (
-          <QuestionRow
-            question={q}
-            partnerName={partnerName}
-            onPress={() => router.push({ pathname: '/question', params: { id: q.id } })}
-          />
+          <View style={{ paddingHorizontal: page.gutter }}>
+            <QuestionRow
+              question={q}
+              partnerName={partnerName}
+              onPress={() => router.push({ pathname: '/question', params: { id: q.id } })}
+            />
+          </View>
         )}
         refreshControl={
           <RefreshControl

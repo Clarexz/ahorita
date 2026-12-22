@@ -2,7 +2,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { RefreshControl, View } from 'react-native';
 
-import { Button, EmptyState, LoadingSymbol, Screen, ScreenHeader, Text } from '@/components';
+import { Button, EmptyState, LoadingSymbol, Screen, Text, TopicHeader } from '@/components';
 import { useCouple } from '@/features/couple';
 import { PackProgress, QuestionRow, useCategoryQuestions, usePacks } from '@/features/questions';
 import { packAction, packProgress, packProgressLine, packStatus } from '@/lib/packs';
@@ -12,7 +12,7 @@ import { useTheme } from '@/theme';
 
 /** Un tema (pack): descripción, avance, "Empezar"/"Seguir" y la lista en el orden del tema. */
 export default function PackScreen() {
-  const { spacing, fruit } = useTheme();
+  const { spacing, page, fruit, topicColors } = useTheme();
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { partner, members, me } = useCouple();
@@ -32,69 +32,69 @@ export default function PackScreen() {
 
   const header = (
     <View style={{ gap: spacing.xl, paddingBottom: spacing.xl }}>
-      <View style={{ gap: spacing.sm }}>
-        <ScreenHeader title={pack ? `${pack.emoji} ${pack.name}` : 'Tema'} back="Preguntas" />
-        {pack ? (
-          <Text variant="body" tone="muted">
-            {pack.description}
-          </Text>
-        ) : null}
+      <TopicHeader
+        topic={slug}
+        title={pack?.name ?? 'Tema'}
+        body={pack?.description}
+        emoji={pack?.emoji}
+        back="Preguntas"
+      />
+      <View style={{ gap: spacing.xl, paddingHorizontal: page.gutter }}>
+        {loading ? (
+          <View style={{ alignItems: 'center', paddingVertical: spacing.xxl }}>
+            <LoadingSymbol accessibilityLabel="Cargando el tema" />
+          </View>
+        ) : failed ? (
+          <EmptyState
+            face="soSo"
+            title="No pudimos abrir este tema"
+            body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
+            action={{ label: 'Reintentar', onPress: refetchAll }}
+          />
+        ) : !pack ? (
+          <EmptyState
+            face="thinking"
+            title="Ese tema ya no está"
+            body="Regresa a Preguntas y elige otro."
+            action={{ label: 'Volver', onPress: () => router.back() }}
+          />
+        ) : status === 'locked' ? (
+          <EmptyState
+            face="cool"
+            title="Todavía con candado"
+            body="Las preguntas picantes se abren solo cuando los dos quieren. Cada quien lo decide en su celular."
+            action={{ label: 'Ir al ajuste', onPress: () => router.push('/settings/couple') }}
+          />
+        ) : (
+          <View style={{ gap: spacing.md }}>
+            <PackProgress value={packProgress(pack)} track={topicColors(slug).art} />
+            <Text variant="note" tone="muted">
+              {packProgressLine(pack)}
+            </Text>
+            {action && pack.next_question_id ? (
+              <Button
+                title={action.label}
+                fullWidth
+                onPress={() =>
+                  router.push({
+                    pathname: '/question',
+                    params: { id: pack.next_question_id as string, pack: pack.slug },
+                  })
+                }
+              />
+            ) : status === 'finished' ? (
+              <Text variant="bodyStrong">{PACK_FINISHED_LINE}</Text>
+            ) : null}
+          </View>
+        )}
       </View>
-
-      {loading ? (
-        <View style={{ alignItems: 'center', paddingVertical: spacing.xxl }}>
-          <LoadingSymbol accessibilityLabel="Cargando el tema" />
-        </View>
-      ) : failed ? (
-        <EmptyState
-          face="soSo"
-          title="No pudimos abrir este tema"
-          body="No pudimos conectarnos. Revisa tu internet y vuelve a intentar."
-          action={{ label: 'Reintentar', onPress: refetchAll }}
-        />
-      ) : !pack ? (
-        <EmptyState
-          face="thinking"
-          title="Ese tema ya no está"
-          body="Regresa a Preguntas y elige otro."
-          action={{ label: 'Volver', onPress: () => router.back() }}
-        />
-      ) : status === 'locked' ? (
-        <EmptyState
-          face="cool"
-          title="Todavía con candado"
-          body="Las preguntas picantes se abren solo cuando los dos quieren. Cada quien lo decide en su celular."
-          action={{ label: 'Ir al ajuste', onPress: () => router.push('/settings/couple') }}
-        />
-      ) : (
-        <View style={{ gap: spacing.md }}>
-          <PackProgress value={packProgress(pack)} />
-          <Text variant="note" tone="muted">
-            {packProgressLine(pack)}
-          </Text>
-          {action && pack.next_question_id ? (
-            <Button
-              title={action.label}
-              fullWidth
-              onPress={() =>
-                router.push({
-                  pathname: '/question',
-                  params: { id: pack.next_question_id as string, pack: pack.slug },
-                })
-              }
-            />
-          ) : status === 'finished' ? (
-            <Text variant="bodyStrong">{PACK_FINISHED_LINE}</Text>
-          ) : null}
-        </View>
-      )}
     </View>
   );
 
   const showList = !!pack && status !== 'locked' && !loading && !failed;
 
   return (
-    <Screen>
+    <Screen padded={false} topColor={topicColors(slug).bg}>
       <FlashList
         showsVerticalScrollIndicator={false}
         data={showList ? list.questions : []}
@@ -112,11 +112,15 @@ export default function PackScreen() {
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         ListFooterComponent={<View style={{ height: spacing.xl }} />}
         renderItem={({ item: q }) => (
-          <QuestionRow
-            question={q}
-            partnerName={partnerName}
-            onPress={() => router.push({ pathname: '/question', params: { id: q.id, pack: slug } })}
-          />
+          <View style={{ paddingHorizontal: page.gutter }}>
+            <QuestionRow
+              question={q}
+              partnerName={partnerName}
+              onPress={() =>
+                router.push({ pathname: '/question', params: { id: q.id, pack: slug } })
+              }
+            />
+          </View>
         )}
         refreshControl={
           <RefreshControl
