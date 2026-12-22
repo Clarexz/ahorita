@@ -805,6 +805,29 @@ const bankRest = (path, { route, json }) => {
   return undefined;
 };
 
+const festivalVisit = (n, start_date, end_date) => ({
+  id: `eeeeeeee-eeee-4eee-8eee-${String(n).padStart(12, '0')}`,
+  couple_id: COUPLE_ID,
+  created_by: ME_ID,
+  start_date,
+  end_date,
+  title: null,
+  emoji: null,
+  place: null,
+  note: null,
+  event_id: null,
+  created_at: '2026-10-01T12:00:00Z',
+  updated_at: '2026-10-01T12:00:00Z',
+});
+
+/** El mismo día (o el 28 si no existe) de hace `n` meses. */
+const isoMonthsAgo = (n) => {
+  const [y, m, d] = isoDaysAgo(0).split('-').map(Number);
+  const total = y * 12 + m - 1 - n;
+  const month = String((total % 12) + 1).padStart(2, '0');
+  return `${Math.floor(total / 12)}-${month}-${String(Math.min(d, 28)).padStart(2, '0')}`;
+};
+
 export const SCENARIOS = {
   // Cómo agregar widgets (Fase 5): pantalla con la pareja lista (prefijo `widgets-`).
   widgets: {
@@ -822,11 +845,126 @@ export const SCENARIOS = {
     me: profiles.me,
     partner: profiles.partner,
     members: [member(ME_ID), member(PARTNER_ID)],
-    routes: ['/together', '/together/share'],
+    routes: [
+      '/together',
+      '/share?kind=together&days=1407&breakdown=3%20a%C3%B1os%20y%2010%20meses',
+    ],
     actions: {
       '/together': async (page) => {
         await page.waitForTimeout(1500);
       },
+    },
+  },
+  // Los otros festejos (v0.18.2): día de verse, aniversario, mesario y récord, con su tarjeta.
+  festejo_verse: {
+    prefix: 'festejo-verse',
+    me: profiles.me,
+    partner: profiles.partner,
+    members: [member(ME_ID), member(PARTNER_ID)],
+    rest: (path, { route, json }) =>
+      path === '/rest/v1/visits'
+        ? json(route, [
+            festivalVisit(1, isoDaysAgo(45), isoDaysAgo(41)),
+            festivalVisit(2, isoDaysAgo(0), null),
+          ])
+        : undefined,
+    routes: ['/together?kind=visit', '/share?kind=visit&waited=41'],
+    actions: {
+      '/together?kind=visit': async (page) => {
+        await page.waitForTimeout(1500);
+      },
+      '/share?kind=visit&waited=41': async (page) => {
+        await page.waitForTimeout(1500);
+      },
+    },
+  },
+  // Abrir Inicio el día de verse: el festejo sale solo.
+  festejo_solo: {
+    prefix: 'festejo-solo',
+    me: profiles.me,
+    partner: profiles.partner,
+    members: [member(ME_ID), member(PARTNER_ID)],
+    rest: (path, { route, json }) =>
+      path === '/rest/v1/visits'
+        ? json(route, [
+            festivalVisit(1, isoDaysAgo(45), isoDaysAgo(41)),
+            festivalVisit(2, isoDaysAgo(0), null),
+          ])
+        : undefined,
+    routes: ['/'],
+    actions: {
+      '/': async (page) => {
+        await page.waitForTimeout(1500);
+      },
+    },
+  },
+  festejo_aniversario: {
+    prefix: 'festejo-aniversario',
+    me: profiles.me,
+    partner: profiles.partner,
+    members: [member(ME_ID), member(PARTNER_ID)],
+    width: 320,
+    couple: {
+      ...couple,
+      anniversary_date: `${Number(isoDaysAgo(0).slice(0, 4)) - 3}${isoDaysAgo(0).slice(4)}`,
+    },
+    routes: ['/together?kind=anniversary', '/share?kind=anniversary&years=3&days=1097'],
+    actions: {
+      '/together?kind=anniversary': async (page) => {
+        await page.waitForTimeout(1500);
+      },
+      '/share?kind=anniversary&years=3&days=1097': async (page) => {
+        await page.waitForTimeout(1500);
+      },
+    },
+  },
+  festejo_mesario: {
+    prefix: 'festejo-mesario',
+    me: profiles.me,
+    partner: profiles.partner,
+    members: [member(ME_ID), member(PARTNER_ID)],
+    couple: { ...couple, anniversary_date: isoMonthsAgo(46) },
+    routes: ['/together?kind=monthiversary', '/share?kind=monthiversary&months=46&days=1402'],
+    actions: {
+      '/together?kind=monthiversary': async (page) => {
+        await page.waitForTimeout(1500);
+      },
+      '/share?kind=monthiversary&months=46&days=1402': async (page) => {
+        await page.waitForTimeout(1500);
+      },
+    },
+  },
+  festejo_record: {
+    prefix: 'festejo-record',
+    me: profiles.me,
+    partner: profiles.partner,
+    members: [member(ME_ID), member(PARTNER_ID)],
+    width: 320,
+    streak: () => streakWith(48, 48, []),
+    routes: ['/together?kind=record&prev=47', '/share?kind=streak&days=48&record=true'],
+    actions: {
+      '/together?kind=record&prev=47': async (page) => {
+        await page.waitForTimeout(1500);
+      },
+      '/share?kind=streak&days=48&record=true': async (page) => {
+        await page.waitForTimeout(1500);
+      },
+    },
+  },
+  festejo_juego: {
+    prefix: 'festejo-juego',
+    me: profiles.me,
+    partner: profiles.partner,
+    members: [member(ME_ID), member(PARTNER_ID)],
+    routes: [
+      '/share?kind=game&pct=88&matches=7&total=8&gameName=Qui%C3%A9n%20es%20m%C3%A1s%20probable',
+    ],
+    actions: {
+      '/share?kind=game&pct=88&matches=7&total=8&gameName=Qui%C3%A9n%20es%20m%C3%A1s%20probable':
+        async (page) => {
+          await page.getByRole('button', { name: 'Mitades' }).click();
+          await page.waitForTimeout(400);
+        },
     },
   },
   together_mitades: {
@@ -834,9 +972,9 @@ export const SCENARIOS = {
     me: profiles.me,
     partner: profiles.partner,
     members: [member(ME_ID), member(PARTNER_ID)],
-    routes: ['/together/share'],
+    routes: ['/share?kind=together&days=1407'],
     actions: {
-      '/together/share': async (page) => {
+      '/share?kind=together&days=1407': async (page) => {
         await page.getByRole('button', { name: 'Mitades' }).click();
         await page.getByRole('button', { name: 'Diagonal' }).click();
         await page.waitForTimeout(400);
@@ -848,9 +986,9 @@ export const SCENARIOS = {
     me: profiles.me,
     partner: profiles.partner,
     members: [member(ME_ID), member(PARTNER_ID)],
-    routes: ['/together/share'],
+    routes: ['/share?kind=together&days=1407'],
     actions: {
-      '/together/share': async (page) => {
+      '/share?kind=together&days=1407': async (page) => {
         await page.getByRole('button', { name: 'Color' }).click();
         await page.getByRole('button', { name: 'Uva', exact: true }).click();
         await page.waitForTimeout(400);

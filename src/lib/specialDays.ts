@@ -1,6 +1,6 @@
 /**
  * Días juntos con un número distintivo (v0.18.1): ese día el número de Inicio se resalta. Son más
- * que los hitos que abren solo el festejo (`dayMilestone`); todos los hitos entran aquí.
+ * que los hitos que abren solo el festejo (`milestoneToday`); todos los hitos entran aquí.
  */
 
 /** De tres cifras en adelante: antes de los 100 días casi cualquier número "se vería especial". */

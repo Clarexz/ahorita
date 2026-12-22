@@ -1,7 +1,7 @@
-import { Button, IconButton } from '@/components';
-import type { ShareCardData } from '@/lib/shareCard';
+import { useRouter } from 'expo-router';
 
-import { useShareCard } from './useShareCard';
+import { Button, IconButton } from '@/components';
+import { shareCardParams, type ShareCardData } from '@/lib/shareCard';
 
 type Props = {
   data: ShareCardData;
@@ -10,35 +10,22 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-/** Acción "Compartir" de una tarjeta-imagen: trae su propio lienzo fuera de pantalla. */
+/** Acción "Compartir" de una tarjeta-imagen: abre `/share` para elegir el estilo. */
 export function ShareCardButton({
   data,
   kind = 'icon',
   accessibilityLabel = 'Compartir como imagen',
 }: Props) {
-  const { share, host, sharing } = useShareCard();
-  const onPress = () => void share(data);
-  return (
-    <>
-      {kind === 'icon' ? (
-        <IconButton
-          name="share"
-          variant="soft"
-          accessibilityLabel={accessibilityLabel}
-          disabled={sharing}
-          onPress={onPress}
-        />
-      ) : (
-        <Button
-          title="Compartir"
-          variant="secondary"
-          size="sm"
-          icon="share"
-          loading={sharing}
-          onPress={onPress}
-        />
-      )}
-      {host}
-    </>
+  const router = useRouter();
+  const onPress = () => router.push({ pathname: '/share', params: shareCardParams(data) });
+  return kind === 'icon' ? (
+    <IconButton
+      name="share"
+      variant="soft"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+    />
+  ) : (
+    <Button title="Compartir" variant="secondary" size="sm" icon="share" onPress={onPress} />
   );
 }

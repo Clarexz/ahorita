@@ -1,17 +1,17 @@
-import { useEffect, type ReactNode } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { Button, Screen, ShareCard, SHARE_CARD_WIDTH, SplitFill, Text } from '@/components';
 import { useFruits } from '@/features/couple';
 import { useNames } from '@/features/games/components/useNames';
-import { useShareCard } from '@/features/share';
 import { FRUIT_KEYS, FRUITS } from '@/lib/fruits';
-import type { ShareCardData } from '@/lib/shareCard';
+import { parseShareCardParams } from '@/lib/shareCard';
 import { HALF_CUTS, type HalfCut, type ShareCardStyleKind } from '@/lib/shareCardStyle';
 import { darkColors, lightColors, useTheme } from '@/theme';
 
 import { cardStyleOf, useCardPrefs } from './cardPrefs';
-import { useTogether } from './useTogether';
+import { useShareCard } from './useShareCard';
 
 const STYLE_LABELS: [ShareCardStyleKind, string][] = [
   ['light', 'Claro'],
@@ -67,29 +67,29 @@ function Option({
   );
 }
 
-/** Vista previa de la tarjeta de días juntos y sus cuatro estilos. */
-export function TogetherShareScreen() {
+/** Pantalla `/share`: vista previa de cualquier tarjeta (`shareCardParams`) y sus cuatro estilos. */
+export function ShareScreen() {
   const { colors, page } = useTheme();
-  const { summary, isLoading, leave } = useTogether();
+  const router = useRouter();
+  const data = parseShareCardParams(useLocalSearchParams());
+  const missing = data === null;
+  const leave = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }, [router]);
   const fruits = useFruits();
   const theirs = fruits.partner ?? FRUITS[fruits.me.suggested];
   const { meName, partnerName } = useNames();
   const [prefs, update] = useCardPrefs();
   const { share, host, sharing } = useShareCard();
   const { width, height } = useWindowDimensions();
-  const counting = summary.state === 'counting';
 
   useEffect(() => {
-    if (!isLoading && !counting) leave();
-  }, [isLoading, counting, leave]);
+    if (missing) leave();
+  }, [missing, leave]);
 
-  if (summary.state !== 'counting') return <Screen>{null}</Screen>;
+  if (!data) return <Screen>{null}</Screen>;
 
-  const data: ShareCardData = {
-    kind: 'together',
-    days: summary.days,
-    breakdown: summary.breakdown,
-  };
   const style = cardStyleOf(prefs);
   // La tarjeta cede alto en celulares bajos; con la rejilla de frutas, un poco más.
   const base = prefs.kind === 'color' ? 296 : 355;

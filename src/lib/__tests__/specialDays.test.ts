@@ -1,5 +1,5 @@
+import { milestoneToday } from '../celebrations';
 import { addDays } from '../dates';
-import { dayMilestone } from '../dayMilestone';
 import { isSpecialDayCount } from '../specialDays';
 
 describe('isSpecialDayCount', () => {
@@ -28,7 +28,7 @@ describe('isSpecialDayCount', () => {
   it('todo hito que abre el festejo también se resalta', () => {
     let milestones = 0;
     for (let n = 1; n <= 12_000; n++) {
-      if (dayMilestone(n, addDays('2026-01-01', n)) === null) continue;
+      if (milestoneToday('2026-01-01', addDays('2026-01-01', n - 1), 'days') === null) continue;
       milestones++;
       expect(isSpecialDayCount(n)).toBe(true);
     }

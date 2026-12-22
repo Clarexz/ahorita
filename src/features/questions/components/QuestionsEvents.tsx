@@ -21,6 +21,7 @@ export function QuestionsEvents() {
   const { refetch: refetchStreak, streak } = useStreak();
   const nonce = useCelebrationStore((s) => s.nonce);
   const celebrate = useCelebrationStore((s) => s.celebrate);
+  const finish = useCelebrationStore((s) => s.finish);
   const [shown, setShown] = useState<{ streak: number | null } | null>(null);
 
   useQuestionsRealtime(couple?.id ?? null, {
@@ -75,6 +76,12 @@ export function QuestionsEvents() {
     };
   }, [nonce, refetchStreak]);
 
-  const close = useCallback(() => setShown(null), []);
+  // Si se desmonta a media celebración (cerrar sesión), no deja esperando al festejo.
+  useEffect(() => finish, [finish]);
+
+  const close = useCallback(() => {
+    setShown(null);
+    finish();
+  }, [finish]);
   return shown ? <Celebration streak={shown.streak} onClose={close} /> : null;
 }

@@ -1298,6 +1298,15 @@ correcciones: las que salgan van en un parche o en la v0.18.2.
    uno y, si coinciden varios, solo el más importante.
 3. Estilos de la tarjeta también para racha y resultados de juegos.
 
+**Confirmado con el usuario al empezar** (2026-12-22, D171–D173): orden de importancia día de verse,
+aniversario, hito de días, récord y mesario; el récord sale solo al superar el anterior; el día de
+verse lleva tarjeta propia ("Hoy nos vemos") con los días que esperaron.
+
+**Nota:** aún no prueban la v0.18.0 ni la v0.18.1 en los celulares, así que el punto 1 quedó sin
+correcciones: las que salgan van en un parche o en la v0.18.3.
+
+**Entregable APK:** `v0.18.2` (sin cambios de servidor).
+
 #### v0.18.3 — Color en Preguntas y Juegos
 
 1. Correcciones de la v0.18.2.
@@ -1348,7 +1357,7 @@ correcciones: las que salgan van en un parche o en la v0.18.2.
 | v0.17 (visitas de principio a fin, teclado, recordatorio, racha) | ✅ Desplegada y mergeada (v0.17.0) | #36 | D157–D160. Composer sobre el teclado sin medir la ventana, recordatorio diario que no inventa, visitas planeadas con nombre/emoji/hasta nuevo aviso, tarjeta de Inicio por fase, memorias agrupadas por visita y avisos locales de la visita; recuperaciones de racha que suman y dicen quién falta. Servidor desplegado el 2026-12-21 (`071a1c6`, migraciones `20261221000000_visit_plans` y `20261221000001_streak_repairs_v2` + `notify`, 26 registradas; respaldo previo `pre-deploy-app-parejas-20261221-203245.dump`; auditoría y smoke test OK). La migración convirtió el único evento de visita ("Vacaciones y besitoosss", 2026-11-27) en visita de un día con su nota; ninguna racha bajó. APK **v0.17.0** publicado el 2026-12-21 (corrida #44, 18 min). Los APK ≤ v0.16 ya no pueden crear visitas ni marcar memorias como visita. Falta probar en el celular (sin capturas de Inicio/Visitas/Memorias). Notas en `docs/releases/v0.17.0.md`. Rama `claude/sweet-faraday-eu8ltx`. Orquestó la sesión principal (migraciones, lógica pura, capa de datos, racha, docs); `disenador-ui` ×3 (Inicio y cuentas regresivas, pantallas de visitas, Memorias) e `implementador` (widget, avisos locales, push `notify`). |
 | v0.18.0 (Inicio vivo y la mascota) | ✅ Mergeada (v0.18.0), falta probar en el celular | #38 | D161–D166. Sin cambios de servidor. Mascota animada, Inicio nuevo, selector de mood, cortina de respuestas, festejo de días juntos y estilos de la tarjeta. APK **v0.18.0** publicado el 2026-12-22 (corrida #45). Notas en `docs/releases/v0.18.0.md`. Rama `claude/laughing-volta-1q7x3j`. La sesión principal hizo la mascota, Inicio, el selector y el sistema de diseño; `implementador`, el festejo y la tarjeta; `disenador-ui`, la cortina. |
 | v0.18.1 (la mascota en toda la app) | ✅ Mergeada (v0.18.1), falta probar en el celular | #40 | D167–D170. Sin cambios de servidor. Días especiales resaltados, la mascota reacciona a la pregunta y duerme de noche, pantallas vacías y de carga con la mascota, y las mismas caras en el widget de mood. Sin correcciones de la v0.18.0 (aún no la probaban). APK **v0.18.1** publicado el 2026-12-22 (corrida #46, 21 min). Notas en `docs/releases/v0.18.1.md`. Rama `claude/festive-brahmagupta-83efg5`. Todo lo hizo la sesión principal (sin agentes: piezas chicas sobre el mismo componente). |
-| v0.18.2 (celebraciones) | 📝 Planeada | — | |
+| v0.18.2 (celebraciones) | 🚧 En curso | — | D171–D173. Sin cambios de servidor. Festejo del día de verse, aniversario, mesario y récord de racha, y los cuatro estilos de tarjeta para racha y juegos. Notas en `docs/releases/v0.18.2.md`. Rama `claude/hopeful-bohr-78zc5k`. Todo lo hizo la sesión principal (sin agentes: piezas acopladas sobre el mismo festejo). |
 | v0.18.3 (color en Preguntas y Juegos) | 📝 Planeada | — | Lleva prototipo antes de programar. |
 | v0.18.4 (microdetalles) | 📝 Planeada | — | |
 
@@ -1373,6 +1382,8 @@ Estamos cerca de la v1.0.0, pero antes faltan:
 
 **Pruebas en el celular pendientes** (una línea por release, con su lista en `docs/releases/`):
 
+- **v0.18.2** (`v0.18.2.md`): solo se ha visto en web; en el celular faltan que cada festejo salga una sola
+  vez y compartir las tarjetas nuevas, de racha y de juegos.
 - **v0.18.1** (`v0.18.1.md`): solo se ha visto en web; en el celular faltan el widget de mood, la mascota
   de noche y el brinco al completarse la pregunta.
 - **v0.18.0** (`v0.18.0.md`): solo se ha visto en web; en el celular faltan la fluidez de la mascota y

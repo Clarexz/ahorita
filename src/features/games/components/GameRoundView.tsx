@@ -30,7 +30,7 @@ import {
   type GameRound,
 } from '@/lib/games';
 import { haptic } from '@/lib/haptics';
-import { useShareCard } from '@/features/share';
+import { shareCardParams } from '@/lib/shareCard';
 import { useTheme } from '@/theme';
 
 import { useAnswerGameItem, useDeleteGameRound, useGameRound, useStartGameRound } from '../hooks';
@@ -205,17 +205,19 @@ function Finished({ round }: { round: GameRound }) {
   const [size, setSize] = useRoundSize(round.game, parseRoundSize(round.total) ?? undefined);
   const match = round.match;
 
-  const cardShare = useShareCard();
-
-  // Con resultado se manda la tarjeta-imagen; sin ella (o sin hoja de archivos) va el texto.
+  // Con resultado se elige el estilo de la tarjeta; sin él va el texto.
   const share = async () => {
     if (match) {
-      await cardShare.share({
-        kind: 'game',
-        pct: match.pct,
-        matches: match.matches,
-        total: match.total,
-        gameName: GAMES[round.game].name,
+      router.push({
+        pathname: '/share',
+        params: shareCardParams({
+          kind: 'game',
+          // El servidor puede mandar decimales; la tarjeta va en enteros.
+          pct: Math.round(match.pct),
+          matches: match.matches,
+          total: match.total,
+          gameName: GAMES[round.game].name,
+        }),
       });
       return;
     }
@@ -269,15 +271,8 @@ function Finished({ round }: { round: GameRound }) {
       <View style={{ gap: spacing.md }}>
         <RoundSizePicker value={size} onChange={setSize} />
         <Button title="Otra ronda" fullWidth onPress={next} loading={again.isPending} />
-        <Button
-          title="Compartir"
-          variant="secondary"
-          fullWidth
-          loading={cardShare.sharing}
-          onPress={() => void share()}
-        />
+        <Button title="Compartir" variant="secondary" fullWidth onPress={() => void share()} />
       </View>
-      {cardShare.host}
     </View>
   );
 }

@@ -10,6 +10,7 @@ import {
   type ShareCardStyleKind,
 } from '@/lib/shareCardStyle';
 
+/** El nombre viene de la v0.18.0, cuando solo la usaban los días juntos: no se pierde lo elegido. */
 export const CARD_PREFS_KEY = 'together.cardStyle';
 
 export type CardPrefs = { kind: ShareCardStyleKind; cut: HalfCut; fruit: FruitKey };

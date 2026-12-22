@@ -255,7 +255,7 @@ en el Catálogo de diseño (`/catalogo`).
 | `PermissionNote` | Estado de un permiso: activo, por pedir, bloqueado o solo-celular | `kind`: `notifications` · `location` (cada uno con sus textos) | — |
 | `Toggle`, `DateField`, `TimeField`, `CodeInput`, `InviteCode`, `AvatarPicker`, `SoftAskNote`, `Divider`, `FieldError` | Mismos contratos que antes, redibujados con estos tokens (Toggle encendido = tu fruta) | — | — |
 | `Sticker` | Sticker de stories: círculo de fruta con frase corta en display (manual §15) | `text`, `fruit` | — |
-| `ShareCard` | Tarjeta-imagen para compartir: lienzo vertical 1080×1350 que no depende del modo del celular, `Wordmark` + `Symbol`, etiqueta, número en display, línea y las dos frutas con nombre. Las medidas son del lienzo, no dp de pantalla (sale a 1080×1350 px). `cardStyle` elige el estilo (§8; claro si no se pasa). El hook `useShareCard` la captura con `captureRef` y la manda con `expo-sharing` | `data` (`streak`·`together`·`game`), `meName`, `partnerName`, `scale` (vista previa) | — |
+| `ShareCard` | Tarjeta-imagen para compartir: lienzo vertical 1080×1350 que no depende del modo del celular, `Wordmark` + `Symbol`, etiqueta, número en display, línea y las dos frutas con nombre. Las medidas son del lienzo, no dp de pantalla (sale a 1080×1350 px). `cardStyle` elige el estilo (§8; claro si no se pasa). El hook `useShareCard` la captura con `captureRef` y la manda con `expo-sharing` | `data` (`streak`·`together`·`visit`·`anniversary`·`monthiversary`·`game`), `meName`, `partnerName`, `scale` (vista previa) | — |
 
 **Retirados** (no se usan más): `Paper`, `Tape`, `Polaroid`, `Stamp`, `Doodle`, `FoldedNote`,
 `Note` (post-it), `PageHeader`, `GridColumns`, `GridScore`, `Tally`, `SealOverlay`,
@@ -295,10 +295,23 @@ en el Catálogo de diseño (`/catalogo`).
   Lenguajes del amor, Estadísticas), "Ustedes" (Tu fruta, Mi perfil, Nuestra pareja, Avisos,
   Widgets) y "Cuenta" (Estado del servidor, Cerrar sesión, Salir de la pareja en `danger`). Arriba,
   tarjeta con tu avatar, nombre y fruta.
-- **Festejo de días juntos** (v0.18): pantalla completa partida en las dos frutas con una carita, el
-  número que sube (1.8 s), confeti y abajo "Compartir" y "Regresar". Se abre al tocar los días o el
-  ícono de compartir de Inicio, y sale solo una vez por hito. Es celebración: aquí sí hay rebote.
-- **Tarjeta para compartir** (v0.18): cuatro estilos. **Claro** y **Oscuro** (fondo Hueso o Noche),
+- **Festejo** (v0.18; más motivos en la v0.18.2, D171): pantalla completa partida en las dos frutas con
+  una carita, el número que sube (1.8 s), confeti y abajo "Compartir" y "Regresar". El de días juntos se
+  abre al tocar los días o el ícono de compartir de Inicio. Además **sale solo**, una vez cada uno y solo
+  el más importante del día, en este orden:
+
+  | Motivo | Número | Debajo | Globito | Carita y confeti |
+  |---|---|---|---|---|
+  | Día de verse (empieza una visita) | "Hoy" (fijo) | se · ven | "Esperaron 41 días" | enamorada, corazones |
+  | Aniversario | años | años · juntos | "Feliz aniversario" | enamorada, corazones |
+  | Hito de días (`milestoneToday`) | días | días · juntos | — | feliz, papelitos |
+  | Récord de racha (al superar el anterior) | días | días · al hilo | "Nuevo récord, antes 10" | emocionada, papelitos |
+  | Mesario | meses totales | meses · juntos | "Feliz mesario" | feliz, papelitos |
+
+  El globito va en `ink` con texto `bg` porque cruza la rendija. Sale al ver Inicio, nunca encima de otra
+  pantalla ni de "Ya están los dos". Es celebración: aquí sí hay rebote.
+- **Tarjeta para compartir** (v0.18): toda tarjeta (días juntos, racha, juegos y festejos) pasa por `/share`
+  para elegir entre cuatro estilos. **Claro** y **Oscuro** (fondo Hueso o Noche),
   **Mitades** (las dos frutas; corte vertical, horizontal o diagonal) y **Color** (una de las 40
   frutas). La tinta es la de más contraste; en Mitades, la que mejor se lee en la fruta más difícil,
   y el símbolo y los puntos llevan borde de esa tinta. Se recuerda el último estilo.
