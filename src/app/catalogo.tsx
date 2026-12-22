@@ -27,6 +27,8 @@ import {
   ListRow,
   LoadingSymbol,
   HalfMoon,
+  Mascot,
+  MascotFace,
   WaitPath,
   MoodBubble,
   Notice,
@@ -50,6 +52,7 @@ import {
   Wordmark,
 } from '@/components';
 import { FRUITS, FRUIT_KEYS, type FruitKey } from '@/lib/fruits';
+import { MASCOT_MOODS, mascotGap } from '@/lib/mascot';
 import { waitPath } from '@/lib/waitPath';
 import type { WaitProgress } from '@/lib/waitProgress';
 import { ThemeProvider, useTheme, type Colors, type TypeVariant } from '@/theme';
@@ -79,6 +82,7 @@ const SWATCHES: { token: keyof Colors; name: string }[] = [
 ];
 
 const TYPE_SAMPLES: { variant: TypeVariant; sample: string }[] = [
+  { variant: 'hero', sample: '12 días' },
   { variant: 'display', sample: '12 días' },
   { variant: 'h1', sample: 'Falta menos' },
   { variant: 'h2', sample: '¿Qué te hizo reír hoy?' },
@@ -121,6 +125,41 @@ function waitOf(s: (typeof WAIT_STATES)[number]): WaitProgress {
     elapsedDays: s.elapsed,
     source: 'visit',
   };
+}
+
+/** Los 16 moods en pareja: toca cualquier mitad para verla actuar. */
+function MascotGallery() {
+  const { spacing, fruit } = useTheme();
+  const partner = fruit.partner ?? fruit.me;
+  const [taps, setTaps] = useState<Record<string, number>>({});
+  const tap = (id: string) => setTaps((t) => ({ ...t, [id]: (t[id] ?? 0) + 1 }));
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.xxxl }}>
+      {MASCOT_MOODS.map(({ face, label }) => (
+        <View key={face} style={{ width: '50%', alignItems: 'center', gap: spacing.sm }}>
+          <Mascot
+            height={120}
+            gap={mascotGap({ together: true, daysUntil: null })}
+            me={{
+              face,
+              fruit: fruit.me,
+              react: taps[`${face}-me`],
+              onPress: () => tap(`${face}-me`),
+              accessibilityLabel: `${label}, izquierda`,
+            }}
+            partner={{
+              face,
+              fruit: partner,
+              react: taps[`${face}-partner`],
+              onPress: () => tap(`${face}-partner`),
+              accessibilityLabel: `${label}, derecha`,
+            }}
+          />
+          <Label>{label}</Label>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -224,6 +263,16 @@ function Catalog({ pair, onPair }: { pair: PairKey; onPair: (p: PairKey) => void
           <Wordmark size={40} layout="name" />
           <Wordmark size={28} layout="horizontal" />
           <Wordmark size={22} layout="stacked" />
+        </Section>
+
+        <Section title="Mascota">
+          <View style={{ height: spacing.lg }} />
+          <MascotGallery />
+          <Row>
+            {MASCOT_MOODS.map(({ face }) => (
+              <MascotFace key={face} face={face} height={48} fruit={fruit.me} />
+            ))}
+          </Row>
         </Section>
 
         <Section title="Frutas">

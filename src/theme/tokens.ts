@@ -85,6 +85,13 @@ export type TypeStyle = {
 const tabular: TypeStyle['fontVariant'] = ['tabular-nums'];
 
 const scale = {
+  hero: {
+    fontFamily: fonts.display,
+    fontSize: 76,
+    lineHeight: 78,
+    letterSpacing: -3.04,
+    fontVariant: tabular,
+  },
   display: {
     fontFamily: fonts.display,
     fontSize: 56,

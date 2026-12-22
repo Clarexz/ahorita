@@ -20,6 +20,8 @@ export {
 export { Wordmark } from './Wordmark';
 export { Avatar, initialOf } from './Avatar';
 export { MoodBubble } from './MoodBubble';
+export { Mascot, MASCOT_HEIGHT } from './Mascot';
+export { MascotFace } from './MascotFace';
 export { FruitDot } from './FruitDot';
 export { FruitPicker, blockedReason } from './FruitPicker';
 export { AnswerCard } from './AnswerCard';

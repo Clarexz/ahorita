@@ -76,9 +76,14 @@ fondo. Se separa con superficies, **no con sombras**. Las frutas no cambian entr
 - **Por defecto:** Sandía + Mango (id menor Sandía). Si solo uno eligió, el otro toma la sugerida.
   `resolveFruits()` decide; SQL lo replica en `private.effective_fruit`.
 - En el tema: `theme.fruit.me` y `theme.fruit.partner` (objeto `Fruit`: `hex`, `on`, `name`).
-- **Tinte de fruta** (respuestas, burbujas de mood): la fruta mezclada al **22 %** sobre Hueso en
+- **Tinte de fruta** (respuestas sin abrir, historial): la fruta mezclada al **22 %** sobre Hueso en
   claro y al **16 %** sobre Noche en oscuro (`theme.tint(fruit)`). El texto encima siempre es `ink`.
-- Texto directamente sobre una fruta sólida: usar `fruit.on`.
+- **Burbujas de Inicio** (v0.18): en claro llevan el tinte; en oscuro son **neutras** (`surface`) y
+  solo el `FruitDot` dice de quién son. Los tintes en oscuro se ven lodosos.
+- **Fruta sólida** (v0.18): un bloque completo en la fruta de alguien dice "esto es suyo": la
+  pregunta que tu pareja ya contestó y las dos respuestas ya abiertas. **Un solo bloque sólido
+  grande por pantalla** (la pareja de respuestas cuenta como uno). Texto y botón encima en
+  `fruit.on`; nunca `ink` ni `inkMuted`.
 
 ### 2.3 Semánticos (D101)
 
@@ -99,6 +104,7 @@ Avisos e información: `ink` con ícono sobre `surface` (componente `Notice`, to
 
 | Variante | Fuente | Tamaño / línea (dp) | Tracking | Uso |
 |---|---|---|---|---|
+| `hero` | Bricolage 800 | 76 / 78 | −4 % | La cuenta de Inicio; se achica para caber en un renglón |
 | `display` | Bricolage 800 | 56 / 58 | −3 % | El número protagonista ("12 días") |
 | `h1` | Bricolage 800 | 40 / 44 | −2.5 % | Título de pantalla |
 | `h2` | Bricolage 800 | 28 / 32 | −2 % | La pregunta del día, títulos de hoja |
@@ -168,13 +174,20 @@ Juguetón pero corto. Tokens en `theme.motion`:
 
 **Sin rebotes y sin entradas desde abajo:** no hay `spring` ni elementos que suban al aparecer. Todo es fundido o timing corto con `base`; la `Sheet` se desliza con `base` sin sobrepaso y las pantallas modales entran con `fade`.
 
+**Excepción (D162): el rebote solo vive en la mascota y en las celebraciones.** Ella brinca, se
+estira y suelta corazones (§9.1); el festejo tiene confeti y un número que sube. Botones, hojas,
+tarjetas y cambios de pantalla siguen sobrios.
+
 - **Firma — la rendija:** las dos mitades llegan desde fuera (±26 dp) con timing `base` (sin rebote) y se quedan sin
-  tocarse. Se usa en el splash animado, al contestar la pregunta (cuando ya contestaron los dos) y
-  al completar algo "de a dos" (`ArrivalOverlay`, reemplaza a `SealOverlay`).
+  tocarse. Se usa en el splash animado y al completar algo "de a dos" (`ArrivalOverlay`). En Inicio
+  la mascota llega igual, desde ±90 dp en 700 ms.
+- **La cortina** (`AnswerCurtain`, v0.18): cuando ya contestaron los dos, dos paneles de sus frutas
+  con media cara feliz cada uno se cierran **solo sobre las dos tarjetas** (500 ms), se quedan un
+  momento y se abren dejando ver las respuestas. Reemplaza a `ArrivalOverlay` en la pregunta. Con
+  "reducir movimiento" no hay cortina.
 - **Cargando:** `LoadingSymbol`, las mitades respiran (se separan 4 dp y regresan, 1.2 s). No hay
   spinners ni esqueletos de renglones.
 - **Pestaña activa:** el círculo de fruta crece de 0.6 a 1 con timing `base`.
-- **Se abre la respuesta:** de opacidad 0.3 a nítida (fundido, sin desplazamiento), 320 ms.
 - **La racha se enciende:** la chispa escala de 0.4 a 1 girando −12° → 0°.
 - **Reducir movimiento** (`useReducedMotion`): todo se vuelve un fundido de 150 ms.
 - Háptica: `light` al tocar mood, pestañas y reacciones; `success` al contestar y al completar algo
@@ -234,6 +247,8 @@ en el Catálogo de diseño (`/catalogo`).
 | `EmptyState` | `Symbol` (o forma de widget) + `h3` + nota + acción opcional; con humor | `art`: `symbol`·`heart`·`bubble`·`dome`·`spark`·`circles`, `title`, `body`, `action` | — |
 | `LoadingSymbol` | Símbolo que respira (§5) | `size` | — |
 | `ArrivalOverlay` | Las mitades llegan y aparece una frase corta | `text`, `onDone` | — |
+| `Mascot` | La mascota viva (§9.1): dos mitades, cada una con la cara de su mood y tocable por separado | `me`/`partner` (`fruit`, `face`, `react`, `onPress`), `gap`, `height` (187 en Inicio), `active` | reposo, actuando, detenida (`active` falso), reducir movimiento |
+| `MascotFace` | Media cara quieta, en un solo Svg | `face`, `side`, `height`, `fruit` (sin ella, solo la cara para ponerla sobre un fondo de fruta) | — |
 | `TabBar` | 5 pestañas solo ícono (con `accessibilityLabel`); activa = círculo de tu fruta (`on` encima) | — | activa (timing `base`) |
 | `Checkbox` | Casilla redonda; marcada = círculo de tu fruta con palomita | `size`: `md` (26) · `lg` (círculo de 32, detalle de listas) | — |
 | `PermissionNote` | Estado de un permiso: activo, por pedir, bloqueado o solo-celular | `kind`: `notifications` · `location` (cada uno con sus textos) | — |
@@ -253,21 +268,35 @@ en el Catálogo de diseño (`/catalogo`).
 - **Estructura:** `ScreenHeader` (o el encabezado propio de Inicio) → bloques separados 24 dp →
   acción principal. Una sola acción principal (`primary`) por pantalla.
 - **Pestañas:** Inicio · Pregunta · Stories · Memorias · Más (íconos del manual).
-- **Inicio:** encabezado con `Symbol` + `Wordmark` y la fecha en `note`. Debajo, ustedes dos
-  (avatar con aro de su fruta —el aro con punto es "story nueva" y abre el visor— y `MoodBubble`;
-  tocar tu burbuja abre el selector de mood). Luego la tarjeta **La próxima vez** ("Faltan" `h3`
-  + "12 días" `display` + fecha y lugar; media luna llenándose), la tarjeta de la **pregunta del
-  día** con su estado y "Contestar", `StatTile` de días juntos y racha, y "Un día como hoy". No hay
-  fila aparte de stories (D103).
+- **Inicio** (v0.18, D161), en este orden. La mascota es la protagonista y lo demás baja de volumen:
+  1. `Wordmark` sin símbolo (la mascota ya es el símbolo) y la fecha en `note`.
+  2. **La cuenta**: "Faltan" en `h3`, "12 días" en `hero` y fecha · lugar. Juntos: "Juntos" + "Día 3".
+     Sin visita: "¿Cuándo se vuelven a ver?" en `h1` y Planear visita.
+  3. **La mascota**, con 34 dp de aire arriba para lo que brinca. Tocar a tu pareja la hace actuar su
+     mood; tocar tu mitad abre el selector y actúa al guardarlo.
+  4. **Dos burbujas** con pico hacia su mitad: `FruitDot` + nombre, mood y mensaje completo. Un avatar
+     de 32 con aro (y punto si hay story nueva) abre las stories.
+  5. **La pregunta**: el único bloque grande de color. En la fruta de tu pareja si ya contestó y te
+     toca; en `surface` en los demás casos.
+  6. Días juntos (con compartir) y racha, en `num`, sin tarjeta.
+  7. **Renglones discretos** de 52 dp con divisor `line`: distancia, un día como hoy, listas, cómo han
+     andado, lenguajes del amor y la fecha especial próxima. Título a la izquierda y un dato corto.
 - **Pregunta del día:** `label` + racha en `Chip` con chispa; la pregunta en `h2`; `AnswerCard`
-  de tu pareja (cerrada hasta que contestes) y tu `Input`; al contestar, `ArrivalOverlay` y las dos
-  respuestas en su tinte; comentarios en burbujas `surface` con `FruitDot`.
+  de tu pareja (cerrada hasta que contestes) y tu `Input`; al contestar, si tu pareja ya lo hizo, la cortina (§5)
+  y las dos respuestas en su fruta sólida; comentarios en burbujas `surface` con `FruitDot`.
 - **Listas de cosas** (memorias, eventos, listas, visitas): agrupadas por mes con `h3` en
   minúscula ("noviembre") y conteo en `note`. Fotos con radio 24, sin marco.
 - **Más:** `ListGroup` "De a dos" (Cuentas regresivas, Listas, Juegos, Distancia, Visitas,
   Lenguajes del amor, Estadísticas), "Ustedes" (Tu fruta, Mi perfil, Nuestra pareja, Avisos,
   Widgets) y "Cuenta" (Estado del servidor, Cerrar sesión, Salir de la pareja en `danger`). Arriba,
   tarjeta con tu avatar, nombre y fruta.
+- **Festejo de días juntos** (v0.18): pantalla completa partida en las dos frutas con una carita, el
+  número que sube (1.8 s), confeti y abajo "Compartir" y "Regresar". Se abre al tocar los días o el
+  ícono de compartir de Inicio, y sale solo una vez por hito. Es celebración: aquí sí hay rebote.
+- **Tarjeta para compartir** (v0.18): cuatro estilos. **Claro** y **Oscuro** (fondo Hueso o Noche),
+  **Mitades** (las dos frutas; corte vertical, horizontal o diagonal) y **Color** (una de las 40
+  frutas). La tinta es la de más contraste; en Mitades, la que mejor se lee en la fruta más difícil,
+  y el símbolo y los puntos llevan borde de esa tinta. Se recuerda el último estilo.
 - **Formularios:** `ScreenHeader` con `back`, campos `Input`, botón `primary` `fullWidth` abajo.
 - **Errores:** `Notice tone="danger"` cerca de donde pasó, con qué hacer. **Vacíos:** `EmptyState`.
   **Cargando:** `LoadingSymbol` centrado.
@@ -315,8 +344,19 @@ personaje aparte del logo: puede inclinarse, separarse, brincar o derretirse (el
 **la rendija nunca se cierra** (las mitades se acercan como mucho 2). En el widget de mood siente
 lo que siente tu pareja; cada mood de `MOOD_OPTIONS` tiene su pose (`MASCOT_POSES` en
 `src/widgets/components/svg.ts`, mapa en `src/widgets/view.ts`); un emoji desconocido usa la
-tranquila. Chapitas, corazones, zz, confeti y gotas son los únicos adornos. Pendiente: llevarla a
-la app (estados vacíos, carga, celebraciones) en una actualización grande.
+tranquila. Chapitas, corazones, zz, confeti y gotas son los únicos adornos.
+
+**En la app** (v0.18, D161; datos en `src/lib/mascot.ts`, dibujo en `Mascot`):
+
+- **Cada mitad es uno de los dos**, con la cara de **su** mood; juntas completan la sonrisa. La boca
+  llega al ras de la rendija (`butt`) y ningún trazo la cruza. Sin mood, cara tranquila.
+- **La rendija dice cuánto falta** (`mascotGap`): 9 dp + 0.5 por día, tope 37; juntos, 7. Si un gesto
+  empuja una mitad hacia la otra, se recorre hacia afuera: siempre quedan 3 dp.
+- **En reposo** respira (3.6 s) y parpadea. **Al tocarla** actúa su mood una vez (2.4 a 3 s): cambia
+  la cara, se mueve el cuerpo y salen sus cosas (corazones, zz, humo, una rebanada de pizza).
+- **Con "reducir movimiento"** solo cambia la cara: nada se mueve ni sale.
+- **Se detiene** al salir de la pestaña o mandar la app a segundo plano.
+- Los movimientos se muestrean en JS (`sampleMotion`) y el hilo de UI solo interpola (D144).
 
 ---
 

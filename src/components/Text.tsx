@@ -30,7 +30,8 @@ export function Text({
     onFruit: fruit.me.on,
   }[resolved];
   // Los números grandes no deben desbordar su tarjeta con la fuente del sistema muy grande.
-  const capped = variant === 'display' || variant === 'h1' ? 1.4 : undefined;
+  const capped =
+    variant === 'hero' ? 1.15 : variant === 'display' || variant === 'h1' ? 1.4 : undefined;
   return (
     <RNText
       {...rest}
