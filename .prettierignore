@@ -11,4 +11,6 @@ supabase/migrations
 docs/rebranding/
 # Prototipo generado con fotos embebidas
 docs/design/ahorita-prototipo.html
+# Fuente del prototipo de la v0.18 (formato del lienzo)
+docs/design/inicio-v0.18/
 .claude/

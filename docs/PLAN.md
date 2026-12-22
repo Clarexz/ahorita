@@ -1222,6 +1222,87 @@ Notas del usuario en Notion (página "V0.17.0", 2026-12-21) y en el chat. Rama
 
 ---
 
+### v0.18 — Inicio vivo y la mascota en la app
+
+Lluvia de ideas con el usuario y su novia (2026-12-22): la interfaz es sólida, pero le falta el
+"wow" antes de la v1.0. Dirección aprobada con un prototipo (D161): **`docs/design/inicio-v0.18/`**,
+empezar por su README. La v0.18.0 lleva a la app lo que ya está en el prototipo; las ideas que
+faltan salen en versiones chicas, **una por sesión** (D163). Ninguna, salvo que se diga, toca el
+servidor.
+
+#### v0.18.0 — Lo que ya está en el prototipo
+
+**Tareas** (la 1 y la 2 van primero; 3 a 6 dependen de ellas):
+1. **`docs/DISENO.md` al día** antes de programar: la mascota en la app (§9.1), rebote solo en la
+   mascota y en las celebraciones (D162, §5), bloque de fruta sólida para lo de tu pareja,
+   burbujas neutras en oscuro, cortina de respuestas en lugar de `ArrivalOverlay` en la pregunta, y
+   nuevo orden de Inicio (§8).
+2. **Mascota animada**: datos puros de las 16 medias caras y sus reacciones (`src/lib/`, con tests) y
+   componente `Mascot` con react-native-svg + Reanimated. Parpadea y respira en reposo; al tocarla
+   actúa su mood una vez. Sin mood: cara tranquila. Reglas:
+   - Worklets sin funciones de JS (D144): si no, el APK se cierra al abrir Inicio.
+   - Con "reducir movimiento" solo cambia la cara, sin partículas ni movimiento.
+   - Las animaciones se detienen al salir de la pestaña o mandar la app a segundo plano.
+   - Los trazos no se salen de la rendija y nada tapa el texto de arriba.
+3. **Inicio nuevo**, en este orden: cuenta regresiva grande, mascota, burbujas con mood y mensaje,
+   pregunta del día, días juntos con compartir + racha, y renglones discretos.
+   - Separación de las mitades: función pura, 9 + 0.5 por día con tope de 37; juntos, 7.
+   - Todos los momentos de `VisitPhase`: planeada, es hoy, juntos, "hasta nuevo aviso", sin visita
+     ("¿Cuándo se vuelven a ver?" + Planear) y "¿Cómo les fue?".
+   - Pregunta: te toca, esperando a tu pareja, ya contestaron los dos y sin pregunta; más "Te toca a
+     ti" con las pendientes, el aviso de versión nueva y el de activar notificaciones.
+   - Mensajes de 80 caracteres, nombres largos, letra grande del sistema y celulares angostos.
+4. **Selector de mood**: los 16 con su media cara en 4 columnas, el actual marcado, mensaje de 80 y
+   "Compartir mi mood". El mensaje sigue alimentando el widget. Que el teclado no tape el campo.
+5. **Cortina de respuestas**: se cierra y se abre **solo sobre las dos tarjetas**, cuando ya
+   contestaron los dos. También con audio, opciones y respuestas largas. Si tu pareja no ha
+   contestado, no hay cortina.
+6. **Festejo de días juntos** a pantalla completa (número que sube, carita y confeti; botones
+   "Compartir" y "Regresar"). Se abre al tocar el número **o** el ícono de compartir: para quien la
+   usa son un mismo botón grande. Además sale solo, una vez por hito de días (p. ej. 1,000).
+7. **Estilos de la tarjeta para compartir** (días juntos): Claro, Oscuro, Mitades (vertical,
+   horizontal o diagonal) y Color (las 40 frutas). La tinta la decide el contraste; en Mitades el
+   logo y los puntos llevan borde. Se recuerda el último estilo.
+
+**Por confirmar con el usuario al empezar** (el prototipo no lo resuelve; va la propuesta):
+- **Stories en Inicio**: el avatar con aro desaparece. Propuesta: avatar chico con su aro dentro de
+  cada burbuja, con el punto si hay nueva, y que al tocarlo abra el visor.
+- **Lenguajes del amor** y **"Ver cómo han andado"**: propuesta, un renglón cada uno al final.
+- **Reacción de tu mitad**: tocarla abre el selector; reacciona al guardar el mood.
+
+**Entregable APK:** `v0.18.0` (sin cambios de servidor).
+
+#### v0.18.1 — La mascota en toda la app
+
+1. Correcciones que salgan al probar la v0.18.0 en los dos celulares.
+2. Reacciona a la pregunta: se le nota cuando tu pareja ya contestó y cuando ya están los dos.
+3. Se duerme de noche (hora de cada quien) sin cambiar el mood que eligieron.
+4. Pantallas vacías y carga con la mascota (`EmptyState`, `LoadingSymbol`).
+5. Revisar que las caras del widget de mood coincidan con las nuevas de la app.
+
+#### v0.18.2 — Celebraciones
+
+1. Correcciones de la v0.18.1.
+2. El festejo para el **día de verse**, aniversario, mesario y récord de racha. Una sola vez cada
+   uno y, si coinciden varios, solo el más importante.
+3. Estilos de la tarjeta también para racha y resultados de juegos.
+
+#### v0.18.3 — Color en Preguntas y Juegos
+
+1. Correcciones de la v0.18.2.
+2. **Prototipo corto primero** y aprobación del usuario: un color propio por juego y por categoría.
+   Cuidado con la regla "la fruta dice quién es quién": esos colores no deben leerse como una persona.
+3. Tintes más limpios en modo oscuro en el resto de las pantallas.
+
+#### v0.18.4 — Microdetalles
+
+1. Correcciones de la v0.18.3.
+2. Íconos de pestaña con animación, fotos que se expanden al abrirse, números que ruedan y una racha
+   que crece con los días.
+3. Repaso de fluidez y batería en los dos celulares, como cierre de la v0.18.
+
+---
+
 ## 10. Estado del proyecto
 
 | Fase | Estado | PR | Notas |
@@ -1253,7 +1334,12 @@ Notas del usuario en Notion (página "V0.17.0", 2026-12-21) y en el chat. Rama
 | Ajustes v0.15 (frutas, filtros, Lo que viene) | ✅ Desplegada y mergeada (v0.15.0) | #32 | D149–D151. PR mergeado a `main` a pedido del usuario (2026-11-23); falta probar el APK en el celular (`docs/releases/v0.15.0.md`). Servidor desplegado el 2026-11-23 (`efe79c2`, 23 migraciones). Botón flotante al cambiar de fruta, solo se bloquea la fruta elegida (migración `20261123000000_fruit_clash_same_only`), nombres centrados, Todas/Sin contestar/Contestadas en cada categoría y fuera las notas de relleno en Lo que viene. Rama `ajustes-v0.15`. |
 | v0.15.1 (mensaje de tu pareja) | ✅ Mergeada (v0.15.1) | #33 | D152–D153. Trabajo nombrado por versión desde aquí. Widget de mensaje solo con el mensaje, letra 15 en dos renglones a la izquierda y burbuja más alta. Sin cambios de servidor. Mergeada a `main` a pedido del usuario (2026-11-23) junto con el commit suelto de docs de `ccr-5af92be8-3g2xkm` (v0.14.5 mergeada). APK **v0.15.1** publicado el 2026-11-23 desde `main` (corrida #42, 16 min; primer release con título por versión). Notas en `docs/releases/v0.15.1.md`; falta probar en el celular. |
 | v0.16 (toques sin límite, teclado) | ✅ Desplegada y mergeada (v0.16.0) | #35 | D155–D156. Composer de comentarios sobre el teclado (`automaticOffset`) y toques sin tope, contados por pregunta ("Ya le mandaste X toques"). Servidor desplegado el 2026-11-26 (`097bbf7`, migración `20261125000000_question_nudges` + `notify`, 24 registradas; respaldo previo `pre-deploy-app-parejas-20261126-000225.dump`, smoke test OK). APK **v0.16.0** publicado el 2026-11-26 (corrida #43, 23 min); PR #35 mergeado a `main` a pedido del usuario (2026-11-27); falta probar en el celular. Notas en `docs/releases/v0.16.0.md`. Rama `claude/blissful-brahmagupta-6uqkvf`. Todo lo hizo la sesión principal (sin agentes: cambio chico y acoplado). |
-| v0.17 (visitas de principio a fin, teclado, recordatorio, racha) | ✅ Desplegada (v0.17.0) | — | D157–D160. Composer sobre el teclado sin medir la ventana, recordatorio diario que no inventa, visitas planeadas con nombre/emoji/hasta nuevo aviso, tarjeta de Inicio por fase, memorias agrupadas por visita y avisos locales de la visita; recuperaciones de racha que suman y dicen quién falta. Servidor desplegado el 2026-12-21 (`071a1c6`, migraciones `20261221000000_visit_plans` y `20261221000001_streak_repairs_v2` + `notify`, 26 registradas; respaldo previo `pre-deploy-app-parejas-20261221-203245.dump`; auditoría y smoke test OK). La migración convirtió el único evento de visita ("Vacaciones y besitoosss", 2026-11-27) en visita de un día con su nota; ninguna racha bajó. APK **v0.17.0** publicado el 2026-12-21 (corrida #44, 18 min). Los APK ≤ v0.16 ya no pueden crear visitas ni marcar memorias como visita. Falta probar en el celular (sin capturas de Inicio/Visitas/Memorias). Notas en `docs/releases/v0.17.0.md`. Rama `claude/sweet-faraday-eu8ltx`. Orquestó la sesión principal (migraciones, lógica pura, capa de datos, racha, docs); `disenador-ui` ×3 (Inicio y cuentas regresivas, pantallas de visitas, Memorias) e `implementador` (widget, avisos locales, push `notify`). |
+| v0.17 (visitas de principio a fin, teclado, recordatorio, racha) | ✅ Desplegada y mergeada (v0.17.0) | #36 | D157–D160. Composer sobre el teclado sin medir la ventana, recordatorio diario que no inventa, visitas planeadas con nombre/emoji/hasta nuevo aviso, tarjeta de Inicio por fase, memorias agrupadas por visita y avisos locales de la visita; recuperaciones de racha que suman y dicen quién falta. Servidor desplegado el 2026-12-21 (`071a1c6`, migraciones `20261221000000_visit_plans` y `20261221000001_streak_repairs_v2` + `notify`, 26 registradas; respaldo previo `pre-deploy-app-parejas-20261221-203245.dump`; auditoría y smoke test OK). La migración convirtió el único evento de visita ("Vacaciones y besitoosss", 2026-11-27) en visita de un día con su nota; ninguna racha bajó. APK **v0.17.0** publicado el 2026-12-21 (corrida #44, 18 min). Los APK ≤ v0.16 ya no pueden crear visitas ni marcar memorias como visita. Falta probar en el celular (sin capturas de Inicio/Visitas/Memorias). Notas en `docs/releases/v0.17.0.md`. Rama `claude/sweet-faraday-eu8ltx`. Orquestó la sesión principal (migraciones, lógica pura, capa de datos, racha, docs); `disenador-ui` ×3 (Inicio y cuentas regresivas, pantallas de visitas, Memorias) e `implementador` (widget, avisos locales, push `notify`). |
+| v0.18.0 (Inicio vivo y la mascota) | 📝 Planeada | — | D161–D163. Prototipo aprobado en `docs/design/inicio-v0.18/`. Sin cambios de servidor. |
+| v0.18.1 (la mascota en toda la app) | 📝 Planeada | — | |
+| v0.18.2 (celebraciones) | 📝 Planeada | — | |
+| v0.18.3 (color en Preguntas y Juegos) | 📝 Planeada | — | Lleva prototipo antes de programar. |
+| v0.18.4 (microdetalles) | 📝 Planeada | — | |
 
 ### 10.1 Camino a la v1.0.0
 
@@ -1262,11 +1348,17 @@ Estamos cerca de la v1.0.0, pero antes faltan:
 1. ~~Fase 11A~~ (cancelada, D133).
 2. ~~Ajustes v0.13.6~~ (hechos, PR #28).
 2b. ~~Ajustes v0.14.x~~ (PR #30, mergeado a `main` a pedido del usuario el 2026-11-23): entrar sin scroll, pendientes, widgets escarcha y mensaje, el camino.
+2c. **v0.18.0 a v0.18.4** (§9): Inicio vivo, mascota, celebraciones, color y microdetalles.
 3. **Correcciones pendientes**, por definir con el usuario. En las dos, **pedirle el detalle al
    usuario antes de corregir**:
-   - Detalles de la tarjeta compartible (racha / tiempo juntos; D113).
+   - Detalles de la tarjeta compartible (racha / tiempo juntos; D113): los estilos ya están en la
+     v0.18.0 y v0.18.2; preguntar si falta algo más.
    - Correcciones de diseño menores detectadas al probar la v0.3.0.
    - El usuario dice que hay más cosas por corregir: preguntarle la lista al empezar.
+
+4. **Lanzamiento en tiendas**, por definir con el usuario. D1 decía "APK sin Play Store, solo
+   Android": hay que decidir si es solo Google Play o también App Store (hoy nada está hecho para
+   iOS) y planear lo que pidan.
 
 **Pruebas en el celular pendientes** (una línea por release, con su lista en `docs/releases/`):
 
