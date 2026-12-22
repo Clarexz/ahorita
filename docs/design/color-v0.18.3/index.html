@@ -1,108 +1,685 @@
-<!DOCTYPE html>
-<html lang="es-MX"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Color en Preguntas y Juegos</title>
-<meta name="claude:search" content="Prototipo de color para las pantallas de Preguntas y Juegos de una app. Compara tres formas de dar un color a cada categoría y juego, en claro y oscuro, con las frutas de la pareja a elegir, y tres tratamientos para las tarjetas de la pareja en modo oscuro.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap">
-<style>
-*{box-sizing:border-box;min-width:0}
-:root{color-scheme:light dark;--pbg:light-dark(#E4DDCD,#08080A);--pink:light-dark(#1B1B1F,#FFFDF8);--pmut:light-dark(#54525A,#A3A1A8);--pbtn:light-dark(#FFFDF8,#1F1F24)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-body{margin:0;background:var(--pbg);color:var(--pink);font:400 16px/1.5 'Albert Sans',sans-serif;overflow-x:clip}
-.d,h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;margin:0;letter-spacing:-.02em}
-main{padding:24px 16px 48px;max-width:1720px;margin:auto}
-main>h1{font-size:36px;line-height:1.1}
-main>p{max-width:66ch;margin:8px 0 0;color:var(--pmut)}
-.ctl{display:flex;flex-wrap:wrap;gap:16px 24px;margin:20px 0 12px;align-items:end}
-fieldset{border:0;margin:0;padding:0}legend,.ctl label{font-weight:600;font-size:14px;padding:0 0 6px;display:block}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button,select{font:600 16px 'Albert Sans',sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--pbtn);color:var(--pink);cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--pink);color:var(--pbg)}
-:focus-visible{outline:3px solid #3F6BFF;outline-offset:2px}
-#why{font-weight:600;color:var(--pink);min-height:3em}
-.row{display:flex;gap:24px;overflow-x:auto;padding:12px 0 20px;align-items:flex-start}
-figure{margin:0;flex:none}figcaption{font-weight:600;padding:0 0 8px 6px}
-.ph{width:360px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);padding:26px 20px 30px;
- --bg:#FFFDF8;--sf:#F4EFE3;--sf2:#EAE3D3;--ink:#1B1B1F;--mut:#5E5E66;--ln:rgba(27,27,31,.1);
- font-size:18px;line-height:26px}
-.ph.dark{--bg:#141417;--sf:#1F1F24;--sf2:#2A2A31;--ink:#FFFDF8;--mut:#A3A1A8;--ln:rgba(255,253,248,.1);}
-.ph [style*="--h"]{--tile:oklch(.84 .095 var(--h));--draw:oklch(.81 .095 var(--h))}
-.ph.dark [style*="--h"]{--tile:oklch(.45 .1 var(--h));--draw:oklch(.46 .095 var(--h))}
-.ph .col{background:oklch(.905 .06 var(--h));--mut:oklch(.4 .05 var(--h))}
-.ph.dark .col{background:oklch(.35 .072 var(--h));--mut:oklch(.84 .035 var(--h))}
-.ph .solid{background:oklch(.43 .12 var(--h));--draw:oklch(.54 .13 var(--h));--mut:oklch(.92 .03 var(--h));color:#FFFDF8}
-.ph.dark .solid{--draw:oklch(.54 .13 var(--h))}
-.ph h1{font-size:40px;line-height:44px}.ph h2{font-size:28px;line-height:32px}.ph h3{font-size:22px;line-height:28px}
-.st{display:grid;gap:24px}.g{display:grid;gap:12px}
-.n{font-size:14px;line-height:20px;color:var(--mut)}.ui{font-weight:600;font-size:16px;line-height:22px}.bs{font-weight:700}
-.c{border-radius:24px;padding:18px;background:var(--sf);position:relative}
-.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
-.f{display:flex;align-items:center;gap:12px}.f>.x{flex:1}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pill{border-radius:99px;padding:6px 13px;font-weight:600;font-size:14px;line-height:20px;background:var(--ink);color:var(--bg);white-space:nowrap}
-.btn{border-radius:99px;min-height:50px;display:grid;place-items:center;font-weight:600;font-size:16px;background:var(--ink);color:var(--bg)}
-.cat{min-height:92px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;overflow:visible}
-.cat .e{font-size:28px;line-height:34px}
-.bad{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;font-weight:700;font-size:14px;line-height:22px;text-align:center}
-.gm{overflow:hidden;min-height:112px;display:flex;flex-direction:column;justify-content:center;gap:2px}
-.gm .t{max-width:205px;position:relative}
-.gm .big{position:absolute;right:-22px;bottom:-26px;width:124px;height:124px;color:var(--draw)}
-.tl{width:48px;height:48px;border-radius:14px;background:var(--tile);color:var(--ink);display:grid;place-items:center;flex:none;font-size:24px;line-height:1}
-.head{margin:-26px -20px 0;padding:26px 20px 22px;position:relative;overflow:hidden}
-.head .big{position:absolute;right:-26px;bottom:-30px;width:150px;height:150px;color:var(--draw)}
-.head .em{position:absolute;right:18px;bottom:16px;font-size:64px;line-height:1}
-.bar{height:8px;border-radius:9px;background:var(--sf2);overflow:hidden;flex:1}.bar i{display:block;height:8px;border-radius:9px}
-svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-section h2{font-size:26px;line-height:1.15;margin-top:12px}section>p{margin:6px 0;color:var(--pmut);max-width:66ch}
-.ph .w{width:320px}
-</style></head><body><main>
-<h1>Color en Preguntas y Juegos</h1>
-<p>Las personas siempre son un círculo y una fruta viva. Las cosas son una superficie entera o un cuadrito, en tonos suaves. Cambia las frutas para ver si algún color se confunde con ustedes. Los textos y conteos son de ejemplo.</p>
-<div class="ctl">
-<fieldset><legend>Cuánto color</legend><div class="seg" id="o"></div></fieldset>
-<fieldset><legend>Modo</legend><div class="seg" id="m"></div></fieldset>
-<div><label for="fa">Tu fruta</label><select id="fa"></select></div>
-<div><label for="fb">La de tu pareja</label><select id="fb"></select></div>
-</div>
-<p id="why" aria-live="polite"></p>
-<div class="row" id="phones" tabindex="0" aria-label="Pantallas"></div>
-<section><h2>Lo de tu pareja en modo oscuro</h2><p>Hoy la fruta se mezcla con el fondo y sale lodosa, sobre todo en amarillos y naranjas.</p>
-<div class="row" id="tints" tabindex="0" aria-label="Tratamientos en oscuro"></div></section>
-</main><script>{
-const IC={"ask":["M6 5h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5l-4 3.5V17H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z","M10.3 9.6a1.9 1.9 0 1 1 2.7 1.7c-.6.3-1 .7-1 1.4",{"d":"M11.3 14.6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0Z","fill":true}],"smile":["M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z",{"d":"M8.1 10a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0Z","fill":true},{"d":"M14.1 10a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0Z","fill":true},"M8 14.2a4.5 4.5 0 0 0 8 0"],"couple":["M3.5 12a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z","M9.5 12a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z"],"check":["M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z","M8 12.3l2.7 2.7L16 9.7"],"pencil":["M5 19l.8-3.8L16.6 4.4a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.8 18.2Z","M14.5 6.5l3 3"],"back":["M14.5 6l-6 6 6 6"],"chevron":["M9.5 6l6 6-6 6"]}, FR={"sandia":{"name":"Sandía","hex":"#F2495C","on":"#1B1B1F"},"fresa":{"name":"Fresa","hex":"#E8344E","on":"#1B1B1F"},"manzana_roja":{"name":"Manzana roja","hex":"#D42A3C","on":"#FFFDF8"},"frambuesa":{"name":"Frambuesa","hex":"#E0335F","on":"#FFFDF8"},"cereza":{"name":"Cereza","hex":"#B0173A","on":"#FFFDF8"},"granada":{"name":"Granada","hex":"#C0263F","on":"#FFFDF8"},"pitaya":{"name":"Pitaya","hex":"#E83E9C","on":"#1B1B1F"},"tuna":{"name":"Tuna roja","hex":"#C81F6E","on":"#FFFDF8"},"toronja":{"name":"Toronja","hex":"#FF7A8A","on":"#1B1B1F"},"lichi":{"name":"Lichi","hex":"#F2789E","on":"#1B1B1F"},"guayaba_rosa":{"name":"Guayaba rosa","hex":"#F7869B","on":"#1B1B1F"},"mandarina":{"name":"Mandarina","hex":"#FF8A3D","on":"#1B1B1F"},"naranja":{"name":"Naranja","hex":"#FF9A1F","on":"#1B1B1F"},"durazno":{"name":"Durazno","hex":"#FFA273","on":"#1B1B1F"},"papaya":{"name":"Papaya","hex":"#FF7F4A","on":"#1B1B1F"},"mamey":{"name":"Mamey","hex":"#EE6A3A","on":"#1B1B1F"},"chabacano":{"name":"Chabacano","hex":"#FBA73F","on":"#1B1B1F"},"melon":{"name":"Melón","hex":"#FFB482","on":"#1B1B1F"},"mango":{"name":"Mango","hex":"#FFC24B","on":"#1B1B1F"},"platano":{"name":"Plátano","hex":"#FFDF4D","on":"#1B1B1F"},"pina":{"name":"Piña","hex":"#F7C51E","on":"#1B1B1F"},"maracuya":{"name":"Maracuyá","hex":"#F2B50F","on":"#1B1B1F"},"carambola":{"name":"Carambola","hex":"#F4D83F","on":"#1B1B1F"},"guayaba":{"name":"Guayaba","hex":"#E9CB4A","on":"#1B1B1F"},"limon":{"name":"Limón","hex":"#C5DC3A","on":"#1B1B1F"},"manzana_verde":{"name":"Manzana verde","hex":"#9CD03C","on":"#1B1B1F"},"kiwi":{"name":"Kiwi","hex":"#8DB82F","on":"#1B1B1F"},"pera":{"name":"Pera","hex":"#C9D35B","on":"#1B1B1F"},"uva_verde":{"name":"Uva verde","hex":"#B4D25E","on":"#1B1B1F"},"aguacate":{"name":"Aguacate","hex":"#6A9A35","on":"#1B1B1F"},"uva":{"name":"Uva","hex":"#8B5CF6","on":"#FFFDF8"},"arandano":{"name":"Arándano","hex":"#3F6BFF","on":"#FFFDF8"},"ciruela":{"name":"Ciruela","hex":"#7B3592","on":"#FFFDF8"},"higo":{"name":"Higo","hex":"#714283","on":"#FFFDF8"},"zarzamora":{"name":"Zarzamora","hex":"#4E2C73","on":"#FFFDF8"},"capulin":{"name":"Capulín","hex":"#5E2148","on":"#FFFDF8"},"coco":{"name":"Coco","hex":"#8E603F","on":"#FFFDF8"},"tamarindo":{"name":"Tamarindo","hex":"#9C6235","on":"#FFFDF8"},"datil":{"name":"Dátil","hex":"#7B4B2B","on":"#FFFDF8"},"chicozapote":{"name":"Chicozapote","hex":"#A87550","on":"#1B1B1F"}};
-const CATS=[['Conocernos','🔎',228,0],['Recuerdos','📷',75,0],['A distancia','✈️',255,0],['Amor','💌',345,0],['Nuestro futuro','🧭',178,1],['Divertidas','🎈',48,0],['Hipotéticas','🎲',305,0],['Gustos y antojos','🍿',98,0],['Día a día','☕',325,0],['Valores','🧱',280,0],['Por dentro','🌱',148,0],['Viajes','🗺️',203,2],['Familia','🏠',122,0],['Picantes','🌶️',22,0]];
-const GAMES=[['¿Qué prefieres?','Dos opciones, cero términos medios.','ask',285,'3 rondas · coinciden 72%'],['Yo nunca','Descubran qué han hecho (y qué no).','smile',160,'Todavía no han jugado este.'],['¿Quién es más probable?','A quién le toca la culpa… o el mérito.','couple',50,'1 ronda · la última 60%'],['De acuerdo o no','Opiniones sin pelear (casi).','check',235,'Todavía no han jugado este.'],['Reto de dibujo','Dibuja algo y que tu pareja adivine.','pencil',350,'']];
-const OPT={A:['Tarjeta de color','Cada tarjeta entera lleva su color suave y un dibujo grande. Es la que más alegra sin gritar.'],B:['Cuadrito','La tarjeta sigue neutra y solo el cuadrito del ícono lleva color. Es la más discreta.'],C:['Cartel','Los juegos van en color profundo con letra clara; las categorías, en suave. Es la más llamativa y la que más compite con sus frutas.']};
-const $=i=>document.getElementById(i);let s={o:'A',m:'light',a:'mango',b:'sandia'};
-const q=new URLSearchParams(location.search);for(const k in s)if(q.get(k))s[k]=q.get(k);
-const ic=(n,z=24,c='',w=2)=>`<svg class="${c}" ${c?'':`width="${z}" height="${z}"`} viewBox="0 0 24 24" style="stroke-width:${w}" aria-hidden="true">${IC[n].map(p=>typeof p=='string'?`<path d="${p}"/>`:`<path d="${p.d}" ${p.fill?'fill="currentColor" stroke="none"':''} ${p.dash?`stroke-dasharray="${p.dash}"`:''}/>`).join('')}</svg>`;
-const dot=(f,o=1)=>`<span class="dot" style="background:${f.hex};opacity:${o}"></span>`;
-const on=h=>`--h:${h};`;
-function cat(c){const B=s.o=='B',b=FR[s.b],bad=c[3]?`<span class="bad" style="background:${b.hex};color:${b.on}">${c[3]}</span>`:'';
- return B?`<div class="c f" style="${on(c[2])}padding:8px;gap:8px;min-height:64px"><span class="tl" style="width:40px;height:40px;font-size:22px">${c[1]}</span><span class="ui">${c[0]}</span>${bad}</div>`
- :`<div class="c cat col" style="${on(c[2])}"><span class="e">${c[1]}</span><span class="ui">${c[0]}</span>${bad}</div>`}
-function game(g){if(s.o=='B')return`<div class="c" style="${on(g[3])}"><div class="f"><span class="tl">${ic(g[2])}</span><div class="x"><h3>${g[0]}</h3><div class="n">${g[1]}</div></div></div></div>`;
- return`<div class="c gm ${s.o=='C'?'solid':'col'}" style="${on(g[3])}">${ic(g[2],0,'big',1.6)}<div class="t"><h3>${g[0]}</h3><div class="n">${g[1]}</div>${g[4]?`<div class="n bs" style="margin-top:4px">${g[4]}</div>`:''}</div></div>`}
-const back=t=>`<div class="f ui" style="gap:4px;margin:0 0 14px -4px;position:relative">${ic('back')}${t}</div>`;
-function qrow(t,st){const a=FR[s.a],b=FR[s.b],n=['Sin contestar.','Contestaste. Falta Caleb.','Contestaron los dos.'][st];return`<div class="c"><div class="bs">${t}</div><div class="f" style="margin-top:8px;gap:4px"><span class="n x">${n}</span>${dot(a,st?1:.25)}${dot(b,st>1?1:.25)}</div></div>`}
-function phone(t,h){return`<figure><figcaption>${t}</figcaption><div class="ph ${s.m}"><div class="st">${h}</div></div></figure>`}
-function headr(h,b,ti,tx,ex){const B=s.o=='B',cl=B?'':'head '+(s.o=='C'&&ex?'solid':'col');return`<div class="${cl}" style="${on(h)}">${!B&&ex?ic(ex,0,'big',1.6):''}${back(b)}${B&&ex?`<span class="tl" style="margin-bottom:12px">${ic(ex)}</span>`:''}<h1 style="position:relative;max-width:${ex&&!B?230:300}px">${ti}</h1><div class="n" style="font-size:18px;line-height:26px;margin-top:6px;position:relative;max-width:${ex?260:235}px">${tx}</div>${!B&&!ex?'<span class="em">🔎</span>':''}</div>`}
-function draw(){const a=FR[s.a],b=FR[s.b],l=$('phones').scrollLeft;
- for(const [id,k,v] of [['o','o',Object.entries(OPT).map(([k,v])=>[k,v[0]])],['m','m',[['light','Claro'],['dark','Oscuro']]]])$(id).innerHTML=v.map(([x,y])=>`<button data-k="${k}" data-v="${x}" aria-pressed="${s[k]==x}">${y}</button>`).join('');
- $('why').textContent=OPT[s.o][1];
- $('phones').innerHTML=phone('Preguntas',`<h1>Preguntas</h1><div class="c g"><div class="f"><span class="n x" style="font-weight:600;letter-spacing:.1em">PREGUNTA DEL DÍA</span><span class="pill">Te toca</span></div><h3>¿Qué canción te transporta a un momento exacto de tu vida?</h3><span class="n">Caleb ya contestó. Te toca.</span></div><div class="g"><h3>Categorías</h3><div class="two">${CATS.map(cat).join('')}</div></div>`)
- +phone('Juegos',`<h1>Juegos</h1><div class="g"><h3>Para jugar</h3>${GAMES.map(game).join('')}</div>`)
- +phone('Una categoría',headr(228,'Preguntas','Conocernos','Gustos, manías y detalles chiquitos.')+`<div class="g">${qrow('¿Qué aprendiste a cocinar y de quién?',0)+qrow('¿Cuál es tu lugar favorito de tu casa y por qué?',0)+qrow('¿Qué cosa nunca te cansarías de comer?',1)+qrow('¿Cuál es tu desayuno ideal de domingo?',2)}</div>`)
- +phone('Una ronda',headr(285,'Atrás','¿Qué prefieres?','4 de 10','ask')+`<div class="g" style="gap:8px">${[[a,3],[b,6]].map(([f,n])=>`<div class="f" style="gap:8px">${dot(f)}<span class="bar"><i style="width:${n*10}%;background:${f.hex}"></i></span><span class="n">${n}/10</span></div>`).join('')}</div><h2>¿Playa con lluvia o montaña con sol?</h2><div class="g">${['Playa con lluvia','Montaña con sol'].map(x=>`<div class="c f bs" style="min-height:72px">${x}</div>`).join('')}</div>`);
- $('phones').scrollLeft=l;
- const mix=`color-mix(in srgb,${b.hex} 16%,#141417)`,cl=`oklch(from ${b.hex} .36 min(c,.1) h)`;
- const card=(bg,h,ex='')=>`<div class="c" style="background:${bg};${ex}">${h}</div>`;
- const nm=`<div class="f" style="gap:8px;margin-bottom:8px">${dot(b)}<span class="ui">Caleb</span></div>`;
- const T=[['Hoy',mix,0],['Neutro con su fruta',"var(--sf)",1],['Tinte limpio',cl,0]];
- $('tints').innerHTML=T.map(([t,bg,p])=>`<figure><figcaption>${t}${p?' (propuesta)':''}</figcaption><div class="ph dark"><div class="g">`
- +card(bg,`<div class="f">${dot(b)}<span class="bs x">Caleb contestó 2 preguntas que te faltan.</span>${ic('chevron',20)}</div>`)
- +card(bg,`<div class="bs">¿Qué manía tuya crees que nadie ha notado?</div><div class="f" style="margin-top:8px;gap:4px"><span class="n x" ${p?'':'style="color:#c9c6cc"'}>Caleb contestó. Te toca.</span>${p?`<span class="pill" style="background:${b.hex};color:${b.on}">Te toca</span>`:dot(a,.25)+dot(b)}</div>`.replace(p?'Caleb contestó. Te toca.':'\0','Caleb ya contestó.'))
- +card(bg,nm+'La del viaje a Oaxaca, porque se nos fue el camión y acabamos bailando.')+`</div></div></figure>`).join('')}
-for(const [id,k] of [['fa','a'],['fb','b']]){$(id).innerHTML=Object.entries(FR).map(([x,f])=>`<option value="${x}">${f.name}</option>`).join('');$(id).value=s[k];$(id).onchange=e=>{s[k]=e.target.value;draw()}}
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){s[b.dataset.k]=b.dataset.v;draw();document.querySelector(`button[data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`).focus()}});
-draw()}</script></body></html>
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Color en Preguntas y Juegos</title>
+    <meta
+      name="claude:search"
+      content="Prototipo de color para las pantallas de Preguntas y Juegos de una app. Compara tres formas de dar un color a cada categoría y juego, en claro y oscuro, con las frutas de la pareja a elegir, y tres tratamientos para las tarjetas de la pareja en modo oscuro."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      :root {
+        color-scheme: light dark;
+        --pbg: light-dark(#e4ddcd, #08080a);
+        --pink: light-dark(#1b1b1f, #fffdf8);
+        --pmut: light-dark(#54525a, #a3a1a8);
+        --pbtn: light-dark(#fffdf8, #1f1f24);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: var(--pbg);
+        color: var(--pink);
+        font:
+          400 16px/1.5 'Albert Sans',
+          sans-serif;
+        overflow-x: clip;
+      }
+      .d,
+      h1,
+      h2,
+      h3 {
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-weight: 800;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      main {
+        padding: 24px 16px 48px;
+        max-width: 1720px;
+        margin: auto;
+      }
+      main > h1 {
+        font-size: 36px;
+        line-height: 1.1;
+      }
+      main > p {
+        max-width: 66ch;
+        margin: 8px 0 0;
+        color: var(--pmut);
+      }
+      .ctl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 24px;
+        margin: 20px 0 12px;
+        align-items: end;
+      }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+      }
+      legend,
+      .ctl label {
+        font-weight: 600;
+        font-size: 14px;
+        padding: 0 0 6px;
+        display: block;
+      }
+      .seg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .seg button,
+      select {
+        font:
+          600 16px 'Albert Sans',
+          sans-serif;
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 22px;
+        border: 0;
+        background: var(--pbtn);
+        color: var(--pink);
+        cursor: pointer;
+      }
+      .seg button[aria-pressed='true'] {
+        background: var(--pink);
+        color: var(--pbg);
+      }
+      :focus-visible {
+        outline: 3px solid #3f6bff;
+        outline-offset: 2px;
+      }
+      #why {
+        font-weight: 600;
+        color: var(--pink);
+        min-height: 3em;
+      }
+      .row {
+        display: flex;
+        gap: 24px;
+        overflow-x: auto;
+        padding: 12px 0 20px;
+        align-items: flex-start;
+      }
+      figure {
+        margin: 0;
+        flex: none;
+      }
+      figcaption {
+        font-weight: 600;
+        padding: 0 0 8px 6px;
+      }
+      .ph {
+        width: 360px;
+        border-radius: 36px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        padding: 26px 20px 30px;
+        --bg: #fffdf8;
+        --sf: #f4efe3;
+        --sf2: #eae3d3;
+        --ink: #1b1b1f;
+        --mut: #5e5e66;
+        --ln: rgba(27, 27, 31, 0.1);
+        font-size: 18px;
+        line-height: 26px;
+      }
+      .ph.dark {
+        --bg: #141417;
+        --sf: #1f1f24;
+        --sf2: #2a2a31;
+        --ink: #fffdf8;
+        --mut: #a3a1a8;
+        --ln: rgba(255, 253, 248, 0.1);
+      }
+      .ph [style*='--h'] {
+        --tile: oklch(0.84 0.095 var(--h));
+        --draw: oklch(0.81 0.095 var(--h));
+      }
+      .ph.dark [style*='--h'] {
+        --tile: oklch(0.45 0.1 var(--h));
+        --draw: oklch(0.46 0.095 var(--h));
+      }
+      .ph .col {
+        background: oklch(0.905 0.06 var(--h));
+        --mut: oklch(0.4 0.05 var(--h));
+      }
+      .ph.dark .col {
+        background: oklch(0.35 0.072 var(--h));
+        --mut: oklch(0.84 0.035 var(--h));
+      }
+      .ph .solid {
+        background: oklch(0.43 0.12 var(--h));
+        --draw: oklch(0.54 0.13 var(--h));
+        --mut: oklch(0.92 0.03 var(--h));
+        color: #fffdf8;
+      }
+      .ph.dark .solid {
+        --draw: oklch(0.54 0.13 var(--h));
+      }
+      .ph h1 {
+        font-size: 40px;
+        line-height: 44px;
+      }
+      .ph h2 {
+        font-size: 28px;
+        line-height: 32px;
+      }
+      .ph h3 {
+        font-size: 22px;
+        line-height: 28px;
+      }
+      .st {
+        display: grid;
+        gap: 24px;
+      }
+      .g {
+        display: grid;
+        gap: 12px;
+      }
+      .n {
+        font-size: 14px;
+        line-height: 20px;
+        color: var(--mut);
+      }
+      .ui {
+        font-weight: 600;
+        font-size: 16px;
+        line-height: 22px;
+      }
+      .bs {
+        font-weight: 700;
+      }
+      .c {
+        border-radius: 24px;
+        padding: 18px;
+        background: var(--sf);
+        position: relative;
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        flex: none;
+        display: inline-block;
+      }
+      .f {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .f > .x {
+        flex: 1;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .pill {
+        border-radius: 99px;
+        padding: 6px 13px;
+        font-weight: 600;
+        font-size: 14px;
+        line-height: 20px;
+        background: var(--ink);
+        color: var(--bg);
+        white-space: nowrap;
+      }
+      .btn {
+        border-radius: 99px;
+        min-height: 50px;
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+        font-size: 16px;
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .cat {
+        min-height: 92px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: visible;
+      }
+      .cat .e {
+        font-size: 28px;
+        line-height: 34px;
+      }
+      .bad {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        min-width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        font-weight: 700;
+        font-size: 14px;
+        line-height: 22px;
+        text-align: center;
+      }
+      .gm {
+        overflow: hidden;
+        min-height: 112px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+      }
+      .gm .t {
+        max-width: 205px;
+        position: relative;
+      }
+      .gm .big {
+        position: absolute;
+        right: -22px;
+        bottom: -26px;
+        width: 124px;
+        height: 124px;
+        color: var(--draw);
+      }
+      .tl {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: var(--tile);
+        color: var(--ink);
+        display: grid;
+        place-items: center;
+        flex: none;
+        font-size: 24px;
+        line-height: 1;
+      }
+      .head {
+        margin: -26px -20px 0;
+        padding: 26px 20px 22px;
+        position: relative;
+        overflow: hidden;
+      }
+      .head .big {
+        position: absolute;
+        right: -26px;
+        bottom: -30px;
+        width: 150px;
+        height: 150px;
+        color: var(--draw);
+      }
+      .head .em {
+        position: absolute;
+        right: 18px;
+        bottom: 16px;
+        font-size: 64px;
+        line-height: 1;
+      }
+      .bar {
+        height: 8px;
+        border-radius: 9px;
+        background: var(--sf2);
+        overflow: hidden;
+        flex: 1;
+      }
+      .bar i {
+        display: block;
+        height: 8px;
+        border-radius: 9px;
+      }
+      svg {
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      section h2 {
+        font-size: 26px;
+        line-height: 1.15;
+        margin-top: 12px;
+      }
+      section > p {
+        margin: 6px 0;
+        color: var(--pmut);
+        max-width: 66ch;
+      }
+      .ph .w {
+        width: 320px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Color en Preguntas y Juegos</h1>
+      <p>
+        Las personas siempre son un círculo y una fruta viva. Las cosas son una superficie entera o
+        un cuadrito, en tonos suaves. Cambia las frutas para ver si algún color se confunde con
+        ustedes. Los textos y conteos son de ejemplo.
+      </p>
+      <div class="ctl">
+        <fieldset>
+          <legend>Cuánto color</legend>
+          <div class="seg" id="o"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Modo</legend>
+          <div class="seg" id="m"></div>
+        </fieldset>
+        <div>
+          <label for="fa">Tu fruta</label
+          ><select id="fa"></select>
+        </div>
+        <div>
+          <label for="fb">La de tu pareja</label
+          ><select id="fb"></select>
+        </div>
+      </div>
+      <p id="why" aria-live="polite"></p>
+      <div class="row" id="phones" tabindex="0" aria-label="Pantallas"></div>
+      <section>
+        <h2>Lo de tu pareja en modo oscuro</h2>
+        <p>
+          Hoy la fruta se mezcla con el fondo y sale lodosa, sobre todo en amarillos y naranjas.
+        </p>
+        <div class="row" id="tints" tabindex="0" aria-label="Tratamientos en oscuro"></div>
+      </section>
+    </main>
+    <script>
+      {
+        const IC = {
+            ask: [
+              'M6 5h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5l-4 3.5V17H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z',
+              'M10.3 9.6a1.9 1.9 0 1 1 2.7 1.7c-.6.3-1 .7-1 1.4',
+              { d: 'M11.3 14.6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0Z', fill: true },
+            ],
+            smile: [
+              'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z',
+              { d: 'M8.1 10a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0Z', fill: true },
+              { d: 'M14.1 10a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0Z', fill: true },
+              'M8 14.2a4.5 4.5 0 0 0 8 0',
+            ],
+            couple: [
+              'M3.5 12a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z',
+              'M9.5 12a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z',
+            ],
+            check: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z', 'M8 12.3l2.7 2.7L16 9.7'],
+            pencil: [
+              'M5 19l.8-3.8L16.6 4.4a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.8 18.2Z',
+              'M14.5 6.5l3 3',
+            ],
+            back: ['M14.5 6l-6 6 6 6'],
+            chevron: ['M9.5 6l6 6-6 6'],
+          },
+          FR = {
+            sandia: { name: 'Sandía', hex: '#F2495C', on: '#1B1B1F' },
+            fresa: { name: 'Fresa', hex: '#E8344E', on: '#1B1B1F' },
+            manzana_roja: { name: 'Manzana roja', hex: '#D42A3C', on: '#FFFDF8' },
+            frambuesa: { name: 'Frambuesa', hex: '#E0335F', on: '#FFFDF8' },
+            cereza: { name: 'Cereza', hex: '#B0173A', on: '#FFFDF8' },
+            granada: { name: 'Granada', hex: '#C0263F', on: '#FFFDF8' },
+            pitaya: { name: 'Pitaya', hex: '#E83E9C', on: '#1B1B1F' },
+            tuna: { name: 'Tuna roja', hex: '#C81F6E', on: '#FFFDF8' },
+            toronja: { name: 'Toronja', hex: '#FF7A8A', on: '#1B1B1F' },
+            lichi: { name: 'Lichi', hex: '#F2789E', on: '#1B1B1F' },
+            guayaba_rosa: { name: 'Guayaba rosa', hex: '#F7869B', on: '#1B1B1F' },
+            mandarina: { name: 'Mandarina', hex: '#FF8A3D', on: '#1B1B1F' },
+            naranja: { name: 'Naranja', hex: '#FF9A1F', on: '#1B1B1F' },
+            durazno: { name: 'Durazno', hex: '#FFA273', on: '#1B1B1F' },
+            papaya: { name: 'Papaya', hex: '#FF7F4A', on: '#1B1B1F' },
+            mamey: { name: 'Mamey', hex: '#EE6A3A', on: '#1B1B1F' },
+            chabacano: { name: 'Chabacano', hex: '#FBA73F', on: '#1B1B1F' },
+            melon: { name: 'Melón', hex: '#FFB482', on: '#1B1B1F' },
+            mango: { name: 'Mango', hex: '#FFC24B', on: '#1B1B1F' },
+            platano: { name: 'Plátano', hex: '#FFDF4D', on: '#1B1B1F' },
+            pina: { name: 'Piña', hex: '#F7C51E', on: '#1B1B1F' },
+            maracuya: { name: 'Maracuyá', hex: '#F2B50F', on: '#1B1B1F' },
+            carambola: { name: 'Carambola', hex: '#F4D83F', on: '#1B1B1F' },
+            guayaba: { name: 'Guayaba', hex: '#E9CB4A', on: '#1B1B1F' },
+            limon: { name: 'Limón', hex: '#C5DC3A', on: '#1B1B1F' },
+            manzana_verde: { name: 'Manzana verde', hex: '#9CD03C', on: '#1B1B1F' },
+            kiwi: { name: 'Kiwi', hex: '#8DB82F', on: '#1B1B1F' },
+            pera: { name: 'Pera', hex: '#C9D35B', on: '#1B1B1F' },
+            uva_verde: { name: 'Uva verde', hex: '#B4D25E', on: '#1B1B1F' },
+            aguacate: { name: 'Aguacate', hex: '#6A9A35', on: '#1B1B1F' },
+            uva: { name: 'Uva', hex: '#8B5CF6', on: '#FFFDF8' },
+            arandano: { name: 'Arándano', hex: '#3F6BFF', on: '#FFFDF8' },
+            ciruela: { name: 'Ciruela', hex: '#7B3592', on: '#FFFDF8' },
+            higo: { name: 'Higo', hex: '#714283', on: '#FFFDF8' },
+            zarzamora: { name: 'Zarzamora', hex: '#4E2C73', on: '#FFFDF8' },
+            capulin: { name: 'Capulín', hex: '#5E2148', on: '#FFFDF8' },
+            coco: { name: 'Coco', hex: '#8E603F', on: '#FFFDF8' },
+            tamarindo: { name: 'Tamarindo', hex: '#9C6235', on: '#FFFDF8' },
+            datil: { name: 'Dátil', hex: '#7B4B2B', on: '#FFFDF8' },
+            chicozapote: { name: 'Chicozapote', hex: '#A87550', on: '#1B1B1F' },
+          };
+        const CATS = [
+          ['Conocernos', '🔎', 228, 0],
+          ['Recuerdos', '📷', 75, 0],
+          ['A distancia', '✈️', 255, 0],
+          ['Amor', '💌', 345, 0],
+          ['Nuestro futuro', '🧭', 178, 1],
+          ['Divertidas', '🎈', 48, 0],
+          ['Hipotéticas', '🎲', 305, 0],
+          ['Gustos y antojos', '🍿', 98, 0],
+          ['Día a día', '☕', 325, 0],
+          ['Valores', '🧱', 280, 0],
+          ['Por dentro', '🌱', 148, 0],
+          ['Viajes', '🗺️', 203, 2],
+          ['Familia', '🏠', 122, 0],
+          ['Picantes', '🌶️', 22, 0],
+        ];
+        const GAMES = [
+          [
+            '¿Qué prefieres?',
+            'Dos opciones, cero términos medios.',
+            'ask',
+            285,
+            '3 rondas · coinciden 72%',
+          ],
+          [
+            'Yo nunca',
+            'Descubran qué han hecho (y qué no).',
+            'smile',
+            160,
+            'Todavía no han jugado este.',
+          ],
+          [
+            '¿Quién es más probable?',
+            'A quién le toca la culpa… o el mérito.',
+            'couple',
+            50,
+            '1 ronda · la última 60%',
+          ],
+          [
+            'De acuerdo o no',
+            'Opiniones sin pelear (casi).',
+            'check',
+            235,
+            'Todavía no han jugado este.',
+          ],
+          ['Reto de dibujo', 'Dibuja algo y que tu pareja adivine.', 'pencil', 350, ''],
+        ];
+        const OPT = {
+          A: [
+            'Tarjeta de color',
+            'Cada tarjeta entera lleva su color suave y un dibujo grande. Es la que más alegra sin gritar.',
+          ],
+          B: [
+            'Cuadrito',
+            'La tarjeta sigue neutra y solo el cuadrito del ícono lleva color. Es la más discreta.',
+          ],
+          C: [
+            'Cartel',
+            'Los juegos van en color profundo con letra clara; las categorías, en suave. Es la más llamativa y la que más compite con sus frutas.',
+          ],
+        };
+        const $ = (i) => document.getElementById(i);
+        let s = { o: 'A', m: 'light', a: 'mango', b: 'sandia' };
+        const q = new URLSearchParams(location.search);
+        for (const k in s) if (q.get(k)) s[k] = q.get(k);
+        const ic = (n, z = 24, c = '', w = 2) =>
+          `<svg class="${c}" ${c ? '' : `width="${z}" height="${z}"`} viewBox="0 0 24 24" style="stroke-width:${w}" aria-hidden="true">${IC[n].map((p) => (typeof p == 'string' ? `<path d="${p}"/>` : `<path d="${p.d}" ${p.fill ? 'fill="currentColor" stroke="none"' : ''} ${p.dash ? `stroke-dasharray="${p.dash}"` : ''}/>`)).join('')}</svg>`;
+        const dot = (f, o = 1) =>
+          `<span class="dot" style="background:${f.hex};opacity:${o}"></span>`;
+        const on = (h) => `--h:${h};`;
+        function cat(c) {
+          const B = s.o == 'B',
+            b = FR[s.b],
+            bad = c[3]
+              ? `<span class="bad" style="background:${b.hex};color:${b.on}">${c[3]}</span>`
+              : '';
+          return B
+            ? `<div class="c f" style="${on(c[2])}padding:8px;gap:8px;min-height:64px"><span class="tl" style="width:40px;height:40px;font-size:22px">${c[1]}</span><span class="ui">${c[0]}</span>${bad}</div>`
+            : `<div class="c cat col" style="${on(c[2])}"><span class="e">${c[1]}</span><span class="ui">${c[0]}</span>${bad}</div>`;
+        }
+        function game(g) {
+          if (s.o == 'B')
+            return `<div class="c" style="${on(g[3])}"><div class="f"><span class="tl">${ic(g[2])}</span><div class="x"><h3>${g[0]}</h3><div class="n">${g[1]}</div></div></div></div>`;
+          return `<div class="c gm ${s.o == 'C' ? 'solid' : 'col'}" style="${on(g[3])}">${ic(g[2], 0, 'big', 1.6)}<div class="t"><h3>${g[0]}</h3><div class="n">${g[1]}</div>${g[4] ? `<div class="n bs" style="margin-top:4px">${g[4]}</div>` : ''}</div></div>`;
+        }
+        const back = (t) =>
+          `<div class="f ui" style="gap:4px;margin:0 0 14px -4px;position:relative">${ic('back')}${t}</div>`;
+        function qrow(t, st) {
+          const a = FR[s.a],
+            b = FR[s.b],
+            n = ['Sin contestar.', 'Contestaste. Falta Caleb.', 'Contestaron los dos.'][st];
+          return `<div class="c"><div class="bs">${t}</div><div class="f" style="margin-top:8px;gap:4px"><span class="n x">${n}</span>${dot(a, st ? 1 : 0.25)}${dot(b, st > 1 ? 1 : 0.25)}</div></div>`;
+        }
+        function phone(t, h) {
+          return `<figure><figcaption>${t}</figcaption><div class="ph ${s.m}"><div class="st">${h}</div></div></figure>`;
+        }
+        function headr(h, b, ti, tx, ex) {
+          const B = s.o == 'B',
+            cl = B ? '' : 'head ' + (s.o == 'C' && ex ? 'solid' : 'col');
+          return `<div class="${cl}" style="${on(h)}">${!B && ex ? ic(ex, 0, 'big', 1.6) : ''}${back(b)}${B && ex ? `<span class="tl" style="margin-bottom:12px">${ic(ex)}</span>` : ''}<h1 style="position:relative;max-width:${ex && !B ? 230 : 300}px">${ti}</h1><div class="n" style="font-size:18px;line-height:26px;margin-top:6px;position:relative;max-width:${ex ? 260 : 235}px">${tx}</div>${!B && !ex ? '<span class="em">🔎</span>' : ''}</div>`;
+        }
+        function draw() {
+          const a = FR[s.a],
+            b = FR[s.b],
+            l = $('phones').scrollLeft;
+          for (const [id, k, v] of [
+            ['o', 'o', Object.entries(OPT).map(([k, v]) => [k, v[0]])],
+            [
+              'm',
+              'm',
+              [
+                ['light', 'Claro'],
+                ['dark', 'Oscuro'],
+              ],
+            ],
+          ])
+            $(id).innerHTML = v
+              .map(
+                ([x, y]) =>
+                  `<button data-k="${k}" data-v="${x}" aria-pressed="${s[k] == x}">${y}</button>`,
+              )
+              .join('');
+          $('why').textContent = OPT[s.o][1];
+          $('phones').innerHTML =
+            phone(
+              'Preguntas',
+              `<h1>Preguntas</h1><div class="c g"><div class="f"><span class="n x" style="font-weight:600;letter-spacing:.1em">PREGUNTA DEL DÍA</span><span class="pill">Te toca</span></div><h3>¿Qué canción te transporta a un momento exacto de tu vida?</h3><span class="n">Caleb ya contestó. Te toca.</span></div><div class="g"><h3>Categorías</h3><div class="two">${CATS.map(cat).join('')}</div></div>`,
+            ) +
+            phone(
+              'Juegos',
+              `<h1>Juegos</h1><div class="g"><h3>Para jugar</h3>${GAMES.map(game).join('')}</div>`,
+            ) +
+            phone(
+              'Una categoría',
+              headr(228, 'Preguntas', 'Conocernos', 'Gustos, manías y detalles chiquitos.') +
+                `<div class="g">${qrow('¿Qué aprendiste a cocinar y de quién?', 0) + qrow('¿Cuál es tu lugar favorito de tu casa y por qué?', 0) + qrow('¿Qué cosa nunca te cansarías de comer?', 1) + qrow('¿Cuál es tu desayuno ideal de domingo?', 2)}</div>`,
+            ) +
+            phone(
+              'Una ronda',
+              headr(285, 'Atrás', '¿Qué prefieres?', '4 de 10', 'ask') +
+                `<div class="g" style="gap:8px">${[
+                  [a, 3],
+                  [b, 6],
+                ]
+                  .map(
+                    ([f, n]) =>
+                      `<div class="f" style="gap:8px">${dot(f)}<span class="bar"><i style="width:${n * 10}%;background:${f.hex}"></i></span><span class="n">${n}/10</span></div>`,
+                  )
+                  .join(
+                    '',
+                  )}</div><h2>¿Playa con lluvia o montaña con sol?</h2><div class="g">${['Playa con lluvia', 'Montaña con sol'].map((x) => `<div class="c f bs" style="min-height:72px">${x}</div>`).join('')}</div>`,
+            );
+          $('phones').scrollLeft = l;
+          const mix = `color-mix(in srgb,${b.hex} 16%,#141417)`,
+            cl = `oklch(from ${b.hex} .36 min(c,.1) h)`;
+          const card = (bg, h, ex = '') =>
+            `<div class="c" style="background:${bg};${ex}">${h}</div>`;
+          const nm = `<div class="f" style="gap:8px;margin-bottom:8px">${dot(b)}<span class="ui">Caleb</span></div>`;
+          const T = [
+            ['Hoy', mix, 0],
+            ['Neutro con su fruta', 'var(--sf)', 1],
+            ['Tinte limpio', cl, 0],
+          ];
+          $('tints').innerHTML = T.map(
+            ([t, bg, p]) =>
+              `<figure><figcaption>${t}${p ? ' (propuesta)' : ''}</figcaption><div class="ph dark"><div class="g">` +
+              card(
+                bg,
+                `<div class="f">${dot(b)}<span class="bs x">Caleb contestó 2 preguntas que te faltan.</span>${ic('chevron', 20)}</div>`,
+              ) +
+              card(
+                bg,
+                `<div class="bs">¿Qué manía tuya crees que nadie ha notado?</div><div class="f" style="margin-top:8px;gap:4px"><span class="n x" ${p ? '' : 'style="color:#c9c6cc"'}>Caleb contestó. Te toca.</span>${p ? `<span class="pill" style="background:${b.hex};color:${b.on}">Te toca</span>` : dot(a, 0.25) + dot(b)}</div>`.replace(
+                  p ? 'Caleb contestó. Te toca.' : '\0',
+                  'Caleb ya contestó.',
+                ),
+              ) +
+              card(
+                bg,
+                nm + 'La del viaje a Oaxaca, porque se nos fue el camión y acabamos bailando.',
+              ) +
+              `</div></div></figure>`,
+          ).join('');
+        }
+        for (const [id, k] of [
+          ['fa', 'a'],
+          ['fb', 'b'],
+        ]) {
+          $(id).innerHTML = Object.entries(FR)
+            .map(([x, f]) => `<option value="${x}">${f.name}</option>`)
+            .join('');
+          $(id).value = s[k];
+          $(id).onchange = (e) => {
+            s[k] = e.target.value;
+            draw();
+          };
+        }
+        document.addEventListener('click', (e) => {
+          const b = e.target.closest('button[data-k]');
+          if (b) {
+            s[b.dataset.k] = b.dataset.v;
+            draw();
+            document
+              .querySelector(`button[data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`)
+              .focus();
+          }
+        });
+        draw();
+      }
+    </script>
+  </body>
+</html>
