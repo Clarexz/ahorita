@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View, type HostInstance, type LayoutChangeEvent } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import {
   Button,
@@ -14,25 +15,30 @@ import {
   Sheet,
   Text,
 } from '@/components';
+import { ExpandingPhoto } from '@/components/ExpandingPhoto';
 import { useToast } from '@/components/Toast';
 import { useCouple, useToday } from '@/features/couple';
 import { errorMessage } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
 import { mapsEnabled } from '@/lib/maps';
 import { photoCountLabel } from '@/lib/memories';
+import { naturalAspect, type Rect } from '@/lib/photoExpand';
 import { useTheme } from '@/theme';
 
 import { memoryDate, memoryWhen } from '../ago';
 import { useAuthorFruit } from '../authorFruit';
 import { useDeleteMemory, useMemory, useMemoryPhotoUrls, useSaveMemoryPhoto } from '../hooks';
+import { rectOf } from '../photoOrigin';
+import { useHardwareBack, usePhotoOpening } from '../usePhotoOpening';
 import { PaperMap } from './PaperMap';
-import { PhotoCarousel } from './PhotoCarousel';
+import { PhotoCarousel, photoAspect } from './PhotoCarousel';
+import { PhotoViewer } from './PhotoViewer';
 import { LiteMap } from './PlaceMaps';
 import { toPoints } from './mapShared';
 
 /** Detalle de una memoria (`/memory/<id>`): carrusel, fecha, texto, lugar y acciones. */
 export function MemoryDetail({ id }: { id: string }) {
-  const { spacing, colors } = useTheme();
+  const { spacing, colors, radius } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const { today } = useToday();
@@ -51,10 +57,38 @@ export function MemoryDetail({ id }: { id: string }) {
   );
   const { urls } = useMemoryPhotoUrls(paths);
 
-  const leave = () => {
+  const exit = useCallback(() => {
     if (router.canGoBack()) router.back();
     else router.replace('/memories');
+  }, [router]);
+
+  const carousel = useRef<HostInstance>(null);
+  const cover = memory?.photos[0];
+  const opening = usePhotoOpening({
+    id,
+    frameAspect: cover ? photoAspect(cover) : 1,
+    carousel,
+    back: exit,
+  });
+  const leave = () => opening.leave(photoIndex === 0);
+  useHardwareBack(leave);
+
+  // El visor: qué foto y de qué marco sale cada una (todas ocupan el mismo lugar del carrusel).
+  const [viewer, setViewer] = useState<{ index: number; frames: Rect[]; shown: boolean } | null>(
+    null,
+  );
+  const openViewer = (index: number) => {
+    if (!memory) return;
+    const box = rectOf(carousel.current);
+    const frames = box
+      ? memory.photos.map((p) => {
+          const height = box.width / photoAspect(p);
+          return { ...box, y: box.y + (box.height - height) / 2, height };
+        })
+      : [];
+    setViewer({ index, frames, shown: false });
   };
+  const viewerShown = useCallback(() => setViewer((v) => v && { ...v, shown: true }), []);
 
   const back = (
     <View style={{ marginLeft: -spacing.sm }}>
@@ -136,104 +170,141 @@ export function MemoryDetail({ id }: { id: string }) {
     remove.mutate(memory.id, {
       onError: (e) => toast.show({ message: errorMessage(e), tone: 'error' }),
     });
-    leave();
+    exit();
   };
 
   return (
-    <Screen scroll>
-      <View
-        style={{ gap: spacing.lg }}
-        onLayout={(e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width))}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}>{back}</View>
-          <IconButton
-            name="pencil"
-            accessibilityLabel="Editar la memoria"
-            onPress={() => router.push({ pathname: '/memory/edit', params: { id: memory.id } })}
-          />
-          <IconButton
-            name="download"
-            accessibilityLabel="Descargar esta foto"
-            disabled={save.isPending || !current}
-            onPress={download}
-          />
-          <IconButton
-            name="trash"
-            accessibilityLabel="Borrar esta memoria"
-            onPress={confirmRemove}
-          />
-        </View>
-
-        {width > 0 ? (
-          <PhotoCarousel
-            photos={memory.photos}
-            urls={urls}
-            width={width}
-            title={memory.title}
-            onIndexChange={setPhotoIndex}
-          />
-        ) : null}
-
-        <View style={{ gap: spacing.xs }}>
-          <Text variant="h2" accessibilityRole="header">
-            {memory.title}
-          </Text>
-          <Text variant="note" tone="muted">
-            {memoryDate(memory.happened_on)}
-            {when ? ` · ${when}` : ''}
-            {memory.photos.length > 1 ? ` · ${photoCountLabel(memory.photos.length)}` : ''}
-          </Text>
-        </View>
-
-        {memory.body ? <Text variant="body">{memory.body}</Text> : null}
-
-        {memory.place_name || hasPin ? (
-          <View style={{ gap: spacing.md }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-              <Icon name="pin" size={20} color={colors.ink} />
-              <Text variant="bodyStrong" style={{ flex: 1 }}>
-                {memory.place_name ?? 'Un lugar sin nombre'}
-              </Text>
-            </View>
-            {hasPin ? (
-              mapsEnabled() ? (
-                <LiteMap
-                  point={{ lat: memory.lat as number, lng: memory.lng as number }}
-                  height={160}
-                />
-              ) : (
-                <PaperMap points={toPoints([memory])} height={160} compact />
-              )
-            ) : null}
+    <View style={{ flex: 1 }}>
+      <Screen scroll>
+        <Animated.View
+          style={[{ gap: spacing.lg }, opening.contentStyle]}
+          onLayout={(e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width))}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>{back}</View>
+            <IconButton
+              name="pencil"
+              accessibilityLabel="Editar la memoria"
+              onPress={() => router.push({ pathname: '/memory/edit', params: { id: memory.id } })}
+            />
+            <IconButton
+              name="download"
+              accessibilityLabel="Descargar esta foto"
+              disabled={save.isPending || !current}
+              onPress={download}
+            />
+            <IconButton
+              name="trash"
+              accessibilityLabel="Borrar esta memoria"
+              onPress={confirmRemove}
+            />
           </View>
-        ) : null}
 
-        {authorName ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            {authorFruit ? <FruitDot fruit={authorFruit} /> : null}
+          {width > 0 ? (
+            <PhotoCarousel
+              photos={memory.photos}
+              urls={urls}
+              width={width}
+              title={memory.title}
+              onIndexChange={setPhotoIndex}
+              index={photoIndex}
+              onPressPhoto={openViewer}
+              hidden={opening.moving || !!viewer?.shown}
+              frameRef={carousel}
+              onLayout={opening.onCarouselLayout}
+            />
+          ) : null}
+
+          <View style={{ gap: spacing.xs }}>
+            <Text variant="h2" accessibilityRole="header">
+              {memory.title}
+            </Text>
             <Text variant="note" tone="muted">
-              Subida por {authorName}.
+              {memoryDate(memory.happened_on)}
+              {when ? ` · ${when}` : ''}
+              {memory.photos.length > 1 ? ` · ${photoCountLabel(memory.photos.length)}` : ''}
             </Text>
           </View>
-        ) : null}
-      </View>
 
-      <Sheet
-        visible={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        title="¿Borrar esta memoria?"
-      >
-        <View style={{ gap: spacing.lg }}>
-          <Text variant="body" tone="muted">
-            La memoria y sus fotos dejan de verse para los dos. No se puede deshacer.
-          </Text>
-          <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
-            <Button title="Borrar" variant="danger" onPress={removeNow} />
-            <Button title="Mejor no" variant="ghost" onPress={() => setConfirmDelete(false)} />
+          {memory.body ? <Text variant="body">{memory.body}</Text> : null}
+
+          {memory.place_name || hasPin ? (
+            <View style={{ gap: spacing.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <Icon name="pin" size={20} color={colors.ink} />
+                <Text variant="bodyStrong" style={{ flex: 1 }}>
+                  {memory.place_name ?? 'Un lugar sin nombre'}
+                </Text>
+              </View>
+              {hasPin ? (
+                mapsEnabled() ? (
+                  <LiteMap
+                    point={{ lat: memory.lat as number, lng: memory.lng as number }}
+                    height={160}
+                  />
+                ) : (
+                  <PaperMap points={toPoints([memory])} height={160} compact />
+                )
+              ) : null}
+            </View>
+          ) : null}
+
+          {authorName ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              {authorFruit ? <FruitDot fruit={authorFruit} /> : null}
+              <Text variant="note" tone="muted">
+                Subida por {authorName}.
+              </Text>
+            </View>
+          ) : null}
+        </Animated.View>
+
+        <Sheet
+          visible={confirmDelete}
+          onClose={() => setConfirmDelete(false)}
+          title="¿Borrar esta memoria?"
+        >
+          <View style={{ gap: spacing.lg }}>
+            <Text variant="body" tone="muted">
+              La memoria y sus fotos dejan de verse para los dos. No se puede deshacer.
+            </Text>
+            <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
+              <Button title="Borrar" variant="danger" onPress={removeNow} />
+              <Button title="Mejor no" variant="ghost" onPress={() => setConfirmDelete(false)} />
+            </View>
           </View>
+        </Sheet>
+      </Screen>
+      {opening.origin && cover ? (
+        // Se queda montada (invisible) para que al regresar no parpadee.
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[StyleSheet.absoluteFill, { opacity: opening.moving ? 1 : 0 }]}
+        >
+          <ExpandingPhoto
+            url={opening.origin.url}
+            aspect={naturalAspect(cover)}
+            from={opening.origin.rect}
+            to={opening.target}
+            progress={opening.progress}
+            radius={[radius.card, radius.card]}
+          />
         </View>
-      </Sheet>
-    </Screen>
+      ) : null}
+      {viewer ? (
+        <PhotoViewer
+          photos={memory.photos}
+          urls={urls}
+          title={memory.title}
+          initialIndex={viewer.index}
+          frames={viewer.frames}
+          onShown={viewerShown}
+          onIndexChange={setPhotoIndex}
+          onClosed={() => setViewer(null)}
+        />
+      ) : null}
+    </View>
   );
 }

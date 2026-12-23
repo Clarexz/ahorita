@@ -1,5 +1,11 @@
 import type { ReactNode } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import {
+  RefreshControl,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,6 +37,8 @@ type Props = {
    * empieza pegado a ella para que se vea una sola pieza.
    */
   topColor?: string;
+  /** Con `scroll`: avisa cada ~100 ms mientras se desplaza (p. ej. para saber qué está a la vista). */
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 };
 
 function StatusBarFill({ color }: { color: string }) {
@@ -60,6 +68,7 @@ export function Screen({
   fill = false,
   floating,
   topColor,
+  onScroll,
 }: Props) {
   const { colors, page, spacing, fruit, motion } = useTheme();
   const reduced = useReducedMotion();
@@ -78,6 +87,8 @@ export function Screen({
           <KeyboardAwareScrollView
             contentContainerStyle={fill ? [padding, styles.fill] : padding}
             showsVerticalScrollIndicator={false}
+            onScroll={onScroll}
+            scrollEventThrottle={onScroll ? 100 : undefined}
             bounces={!fill}
             overScrollMode={fill ? 'never' : 'auto'}
             keyboardShouldPersistTaps="handled"

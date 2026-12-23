@@ -1,4 +1,5 @@
-import { Pressable, View } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, View, type HostInstance } from 'react-native';
 
 import { FruitDot, Text } from '@/components';
 import { formatLongDate } from '@/lib/dateParts';
@@ -7,6 +8,7 @@ import { useTheme } from '@/theme';
 
 import { memoryDate } from '../ago';
 import type { Memory } from '../api';
+import { rememberOrigin } from '../photoOrigin';
 import { MemoryPhotoTile } from './MemoryPhotoTile';
 
 type Props = {
@@ -26,6 +28,7 @@ type Props = {
  */
 export function MemoryCard({ memory, url, size = 'grid', fruit, onPress }: Props) {
   const { spacing } = useTheme();
+  const photo = useRef<HostInstance>(null);
   const featured = size === 'featured';
   const place = memory.place_name;
   const date = memoryDate(memory.happened_on);
@@ -35,10 +38,15 @@ export function MemoryCard({ memory, url, size = 'grid', fruit, onPress }: Props
       accessibilityRole="button"
       accessibilityLabel={`${memory.title}, ${formatLongDate(memory.happened_on)}${place ? `, ${place}` : ''}`}
       accessibilityHint="Toca para abrir la memoria"
-      onPress={onPress}
+      onPress={() => {
+        rememberOrigin(memory.id, photo.current, url);
+        onPress?.();
+      }}
       style={({ pressed }) => ({ gap: spacing.sm, opacity: pressed ? 0.85 : 1 })}
     >
-      <MemoryPhotoTile url={url} aspectRatio={featured ? 3 / 2 : 1} />
+      <View ref={photo} collapsable={false}>
+        <MemoryPhotoTile url={url} aspectRatio={featured ? 3 / 2 : 1} />
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
         <View style={{ flex: 1 }}>
           <Text variant="bodyStrong" numberOfLines={2}>

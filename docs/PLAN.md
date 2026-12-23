@@ -1329,6 +1329,16 @@ correcciones: las que salgan van en un parche o en la v0.18.4.
    que crece con los días.
 3. Repaso de fluidez y batería en los dos celulares, como cierre de la v0.18.
 
+**Confirmado con el usuario** (2026-12-22, D176–D179): la racha es una chispa con cara que crece por etapas,
+como la mascota de racha de TikTok; los números ruedan solo cuando cambian; las fotos crecen del diario a la
+memoria y de ahí a pantalla completa con zoom (stories queda fuera).
+
+**Nota:** aún no prueban las versiones anteriores en los celulares, así que el punto 1 quedó sin
+correcciones. Del punto 3 se hizo la parte de código (la mascota y el confeti descansan fuera de la vista);
+el repaso en los dos celulares va en la lista de pruebas.
+
+**Entregable APK:** `v0.18.4` (sin cambios de servidor).
+
 ---
 
 ## 10. Estado del proyecto
@@ -1367,7 +1377,7 @@ correcciones: las que salgan van en un parche o en la v0.18.4.
 | v0.18.1 (la mascota en toda la app) | ✅ Mergeada (v0.18.1), falta probar en el celular | #40 | D167–D170. Sin cambios de servidor. Días especiales resaltados, la mascota reacciona a la pregunta y duerme de noche, pantallas vacías y de carga con la mascota, y las mismas caras en el widget de mood. Sin correcciones de la v0.18.0 (aún no la probaban). APK **v0.18.1** publicado el 2026-12-22 (corrida #46, 21 min). Notas en `docs/releases/v0.18.1.md`. Rama `claude/festive-brahmagupta-83efg5`. Todo lo hizo la sesión principal (sin agentes: piezas chicas sobre el mismo componente). |
 | v0.18.2 (celebraciones) | ✅ Mergeada (v0.18.2), falta probar en el celular | #41 | D171–D173. Sin cambios de servidor. Festejo del día de verse, aniversario, mesario y récord de racha, y los cuatro estilos de tarjeta para racha y juegos. APK **v0.18.2** publicado el 2026-12-22 (corrida #47, 22 min). Notas en `docs/releases/v0.18.2.md`. Rama `claude/hopeful-bohr-78zc5k`. Todo lo hizo la sesión principal (sin agentes: piezas acopladas sobre el mismo festejo). |
 | v0.18.3 (color en Preguntas y Juegos) | ✅ Mergeada (v0.18.3), falta probar en el celular | #42 | D174–D175. Sin cambios de servidor. Color propio por categoría, tema y juego, en la tarjeta y en el encabezado, y modo oscuro sin tintes de fruta. Prototipo aprobado en `docs/design/color-v0.18.3/`. Sin correcciones de la v0.18.2 (aún no la probaban). APK **v0.18.3** publicado el 2026-12-22 (corrida #48, 22 min). Notas en `docs/releases/v0.18.3.md`. Rama `claude/magical-wozniak-uhu0i3`. Todo lo hizo la sesión principal (sin agentes: piezas acopladas sobre el mismo tema de color). |
-| v0.18.4 (microdetalles) | 📝 Planeada | — | |
+| v0.18.4 (microdetalles) | ✅ Mergeada (v0.18.4), falta probar en el celular | #43 | D176–D179. Sin cambios de servidor. La chispa de la racha que crece, números que ruedan, fotos que se expanden y visor con zoom, gestos en las pestañas y descanso fuera de la vista. Sin correcciones de la v0.18.3 (aún no la probaban). APK **v0.18.4** publicado el 2026-12-22 (corrida #51). Notas en `docs/releases/v0.18.4.md`. Rama `claude/zen-davinci-66jran`. Todo lo hizo la sesión principal (sin agentes: piezas acopladas sobre Inicio y Memorias). |
 
 ### 10.1 Camino a la v1.0.0
 
@@ -1390,6 +1400,8 @@ Estamos cerca de la v1.0.0, pero antes faltan:
 
 **Pruebas en el celular pendientes** (una línea por release, con su lista en `docs/releases/`):
 
+- **v0.18.4** (`v0.18.4.md`): solo se ha visto en web; en el celular faltan abrir y cerrar fotos sin
+  parpadeos, el zoom con los dedos, que los números rueden al otro día y el repaso de fluidez y batería.
 - **v0.18.3** (`v0.18.3.md`): solo se ha visto en web; en el celular faltan el color hasta la barra de
   estado y los nombres largos con letra grande.
 - **v0.18.2** (`v0.18.2.md`): solo se ha visto en web; en el celular faltan que cada festejo salga una sola

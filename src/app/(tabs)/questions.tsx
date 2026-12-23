@@ -2,7 +2,18 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { Button, Card, EmptyState, Icon, LoadingSymbol, Screen, Sheet, Text } from '@/components';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  LoadingSymbol,
+  RollingNumber,
+  Screen,
+  Sheet,
+  StreakPet,
+  Text,
+} from '@/components';
 import { useCouple } from '@/features/couple';
 import { GamesSection, useGameOverview } from '@/features/games';
 import {
@@ -15,13 +26,13 @@ import {
   useStreak,
 } from '@/features/questions';
 import { ShareCardButton } from '@/features/share';
-import { StreakChip } from '@/features/questions/components/StreakChip';
 import { FRUITS } from '@/lib/fruits';
 import { packProgress, packStatus } from '@/lib/packs';
 import {
   brokenNote,
   packCardNote,
   packCompactNote,
+  pluralDays,
   repairButtonLabel,
   repairedTodayNote,
   repairPrompt,
@@ -30,6 +41,7 @@ import {
 } from '@/lib/questionCopy';
 import { spicyState } from '@/lib/questions';
 import { pendingByCategory, streakHeadline } from '@/lib/questionsView';
+import { petFace } from '@/lib/streakPet';
 import { page, useTheme } from '@/theme';
 
 export default function QuestionsScreen() {
@@ -93,12 +105,26 @@ export default function QuestionsScreen() {
                     Su racha
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                    {streak.streak.current > 0 ? <StreakChip days={streak.streak.current} /> : null}
-                    <Text variant="note" tone="muted" style={{ flex: 1 }}>
-                      {streak.streak.current > 0
-                        ? `Récord: ${streak.streak.best} ${streak.streak.best === 1 ? 'día' : 'días'}`
-                        : streakHeadline(0)}
-                    </Text>
+                    <StreakPet
+                      days={streak.streak.current}
+                      face={petFace(streak.streak.current, streak.streak.today_done)}
+                    />
+                    {streak.streak.current > 0 ? (
+                      <View
+                        accessible
+                        accessibilityLabel={`Racha de ${pluralDays(streak.streak.current)}. Récord: ${pluralDays(streak.streak.best)}`}
+                        style={{ flex: 1 }}
+                      >
+                        <RollingNumber variant="h3" value={pluralDays(streak.streak.current)} />
+                        <Text variant="note" tone="muted">
+                          Récord: {pluralDays(streak.streak.best)}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Text variant="note" tone="muted" style={{ flex: 1 }}>
+                        {streakHeadline(0)}
+                      </Text>
+                    )}
                     {streak.streak.current > 0 ? (
                       <ShareCardButton data={{ kind: 'streak', days: streak.streak.current }} />
                     ) : null}

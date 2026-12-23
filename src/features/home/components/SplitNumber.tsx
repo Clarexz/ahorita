@@ -6,16 +6,24 @@ import { Text } from '@/components';
 const R = 200;
 /** La mitad de abajo se mete un poco bajo la de arriba: si no, se asoma el fondo en el corte. */
 const OVERLAP = 0.75;
-const VALUE = { fontSize: 36, lineHeight: 40 };
-/** Medidas de la fuente a 36: alto de una cifra, ancho de una cifra (son tabulares) y de la coma. */
-const DIGIT_HEIGHT = 26;
-const DIGIT_WIDTH = 22;
-const COMMA_WIDTH = 9;
+/** Los números de los días y la racha: chicos para que los dos quepan en un renglón. */
+export const VALUE = { fontSize: 28, lineHeight: 32 };
+/** Tope con la letra grande del sistema, por lo mismo. */
+export const VALUE_MAX_SCALE = 1.2;
+/** Medidas de la fuente a 28: alto de una cifra, ancho de una cifra (son tabulares) y de la coma. */
+const DIGIT_HEIGHT = 20;
+const DIGIT_WIDTH = 17;
+const COMMA_WIDTH = 7;
 const PIVOT = { width: R * 2, height: R, transformOrigin: '50% 100%' };
 
 function Glyphs({ value, color }: { value: string; color: string }) {
   return (
-    <Text variant="num" numberOfLines={1} style={[VALUE, { color }]}>
+    <Text
+      variant="num"
+      numberOfLines={1}
+      maxFontSizeMultiplier={VALUE_MAX_SCALE}
+      style={[VALUE, { color }]}
+    >
       {value}
     </Text>
   );

@@ -1215,6 +1215,23 @@ export const SCENARIOS = {
       },
     },
   },
+  // La foto abierta a pantalla completa desde el detalle.
+  memorias_visor: {
+    prefix: 'memorias-visor',
+    ...memoriesSession,
+    routes: ['/memories'],
+    actions: {
+      '/memories': async (page) => {
+        await page
+          .getByRole('button', { name: /^Domingo en Coyoacán/ })
+          .first()
+          .click();
+        await page.waitForTimeout(900);
+        await page.getByRole('button', { name: /^Foto 1 de/ }).click();
+        await page.waitForTimeout(700);
+      },
+    },
+  },
   memorias_vacio: {
     prefix: 'memorias-vacio',
     ...memoriesSession,

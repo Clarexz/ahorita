@@ -31,6 +31,8 @@ export { AnswerCurtain } from './AnswerCurtain';
 export { AudioBubble } from './AudioBubble';
 export { SplitFill } from './SplitFill';
 export { StatTile } from './StatTile';
+export { RollingNumber } from './RollingNumber';
+export { StreakPet } from './StreakPet';
 export { Chip } from './Chip';
 export { Segmented, type SegmentedOption } from './Segmented';
 export { Input } from './Input';

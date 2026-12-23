@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ThemeProvider } from '@/theme';
 
+import { useSeenStore } from '@/features/home/seen';
+
 import HomeScreen from '../(tabs)/index';
 
 const mockPush = jest.fn();
@@ -149,6 +151,7 @@ const renderScreen = () =>
 
 describe('HomeScreen', () => {
   beforeEach(() => {
+    useSeenStore.setState({ values: {} });
     mockPush.mockClear();
     mockDistanceKind = 'none';
     mockLists = [];
@@ -251,6 +254,7 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('special-days')).toBeNull();
     expect(screen.queryByTestId('days-confetti', { includeHiddenElements: true })).toBeNull();
     await screen.unmount();
+    useSeenStore.setState({ values: {} });
     mockAnniversary = '2023-06-15'; // 2026-10-30 es el día 1,234
     await renderScreen();
     expect(screen.getByTestId('special-days')).toBeTruthy();

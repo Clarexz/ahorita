@@ -196,8 +196,8 @@ Juguetón pero corto. Tokens en `theme.motion`:
 
 **Sin rebotes y sin entradas desde abajo:** no hay `spring` ni elementos que suban al aparecer. Todo es fundido o timing corto con `base`; la `Sheet` se desliza con `base` sin sobrepaso y las pantallas modales entran con `fade`.
 
-**Excepción (D162): el rebote solo vive en la mascota y en las celebraciones.** Ella brinca, se
-estira y suelta corazones (§9.1); el festejo tiene confeti y un número que sube. Botones, hojas,
+**Excepción (D162): el rebote solo vive en los personajes y en las celebraciones.** La mascota brinca, se
+estira y suelta corazones (§9.1); la chispa de la racha brinca y crece (§9.2); el festejo tiene confeti y un número que sube. Botones, hojas,
 tarjetas y cambios de pantalla siguen sobrios.
 
 - **Firma — la rendija:** las dos mitades llegan desde fuera (±26 dp) con timing `base` (sin rebote) y se quedan sin
@@ -209,8 +209,14 @@ tarjetas y cambios de pantalla siguen sobrios.
   "reducir movimiento" no hay cortina.
 - **Cargando:** `LoadingSymbol`, las mitades de la mascota respiran (se separan 4 dp y regresan, 1.2 s). No hay
   spinners ni esqueletos de renglones.
-- **Pestaña activa:** el círculo de fruta crece de 0.6 a 1 con timing `base`.
-- **La racha se enciende:** la chispa escala de 0.4 a 1 girando −12° → 0°.
+- **Pestaña activa:** el círculo de fruta crece de 0.6 a 1 con timing `base` y el ícono hace su gesto una vez
+  (`TabIcon`, 460 ms, sin rebote): se abre la puerta, el signo ladea la cabeza, gira el aro, sale el sol,
+  los puntos hacen la ola.
+- **Números que ruedan** (`RollingNumber`, D177): 700 ms, solo las cifras que cambian; entran desde abajo si
+  sube y desde arriba si baja. En Inicio, una vez por cambio y con el número a la vista.
+- **Fotos que se expanden** (`ExpandingPhoto`, D178): del diario a la memoria en 320 ms y de regreso en 240;
+  al visor en 300. La foto nunca se deforma: solo cambia su recorte. La pantalla de atrás entra en fundido.
+- **La racha se enciende** (`StreakChip`): la chispa escala de 0.4 a 1 girando −12° → 0°.
 - **Reducir movimiento** (`useReducedMotion`): todo se vuelve un fundido de 150 ms.
 - Háptica: `light` al tocar mood, pestañas y reacciones; `success` al contestar y al completar algo
   de a dos; `warning` en confirmaciones destructivas.
@@ -260,6 +266,8 @@ en el Catálogo de diseño (`/catalogo`).
 | `FruitPicker` | Las 40 frutas por grupo de color (encabezado por grupo y rejilla de 4 columnas, D129); solo la que eligió tu pareja se bloquea con candado y "es de X" (D150), sugerida marcada; vista previa con `Symbol` | `value`, `partnerFruit`, `partnerName`, `onChange` | seleccionada (aro `ink`), bloqueada (30 %) |
 | `AnswerCard` | Respuesta de una persona: `FruitDot` + nombre + texto, fondo tinte de su fruta; `solid` (ya abiertas) va en fruta sólida con todo en `fruit.on`; `locked` muestra renglones borrosos y "Se abre cuando contestes." | `fruit`, `name`, `text`, `locked` | revelándose (§5) |
 | `StatTile` | Número `num` + nota, sobre `surface`; tocable se achica al presionar | `value`, `label`, `icon`, `iconColor` (p. ej. tu fruta en la racha), `onPress`, `accessibilityHint` | presionado (si es tocable) |
+| `RollingNumber` | Texto con un número que rueda al cambiar (§5) | `value` (el texto completo), `variant` y lo de `Text` | quieto, rodando, reducir movimiento |
+| `StreakPet` | La chispa de la racha (§9.2). Si `days` sube a la vista, brinca; si cruza de etapa, crece | `days`, `face`: `asleep`·`calm`·`happy` (`petFace`), `size` (64) | cinco etapas y dormida |
 | `Chip` | Píldora `surface2` | `selected` (fondo `ink`, texto `bg`), `icon`, `iconColor` | seleccionado, deshabilitado |
 | `Segmented` | Píldora `surface` con opciones; la activa en `ink`. Mide lo que dicen (cada opción con `minWidth` 88); `fullWidth` la estira y reparte por igual | `options`, `value`, `fullWidth` | — |
 | `Input` | Campo `surface`, radio 18, texto `body`; foco = contorno 2 dp de tu fruta | `label`, `error`, `multiline`, `icon` (a la izquierda, p. ej. `search`) | foco, error (texto Chile + ícono), deshabilitado |
@@ -302,7 +310,8 @@ en el Catálogo de diseño (`/catalogo`).
      de 36 con aro (y punto si hay story nueva) abre las stories.
   5. **La pregunta**: el único bloque grande de color. En la fruta de tu pareja si ya contestó y te
      toca; en `surface` en los demás casos.
-  6. Días juntos (con compartir) y racha, en `num`, sin tarjeta. En un **día especial** (redondo,
+  6. Días juntos (con compartir) y racha con su chispa (§9.2), en `num` a 28, centrados sobre su etiqueta y
+     **siempre en un solo renglón**, sin tarjeta. En un **día especial** (redondo,
      cifras repetidas, escalera o pares repetidos; `isSpecialDayCount`) una
      sola diagonal parte el número completo en sus dos frutas, con la sombra tonal de la mascota (así se leen las
      claras sobre Hueso), y detrás de los días cae confeti chico y lento (`DaysConfetti`); con
@@ -344,6 +353,8 @@ en el Catálogo de diseño (`/catalogo`).
 - **Formularios:** `ScreenHeader` con `back`, campos `Input`, botón `primary` `fullWidth` abajo.
 - **Errores:** `Notice tone="danger"` cerca de donde pasó, con qué hacer. **Vacíos:** `EmptyState`.
   **Cargando:** `LoadingSymbol` centrado.
+- **Fotos de una memoria (visor)** (v0.18.4): siempre de noche, la foto completa sin recorte, zoom hasta 4×
+  (pellizco o doble toque), a los lados cambia de foto y hacia abajo se cierra regresando a su lugar.
 - **Stories (visor):** siempre de noche (`ThemeProvider scheme="dark"`); barra de progreso en la
   fruta de quien publicó.
 
@@ -406,8 +417,25 @@ la tranquila. Chapitas, corazones, zz, confeti y gotas son los únicos adornos.
   `asleep`). El mood no cambia: sigue en la burbuja, y al tocarla despierta, lo actúa y se vuelve a
   dormir.
 - **Con "reducir movimiento"** solo cambia la cara: nada se mueve ni sale.
-- **Se detiene** al salir de la pestaña o mandar la app a segundo plano.
+- **Se detiene** al salir de la pestaña, mandar la app a segundo plano o bajar hasta que ya no se ve.
 - Los movimientos se muestrean en JS (`sampleMotion`) y el hilo de UI solo interpola (D144).
+
+### 9.2 La chispa de la racha (D176)
+
+El segundo personaje (`StreakPet`, datos en `src/lib/streakPet.ts`): la chispa de siempre, más gordita y con
+cara en tinta, en **tu** fruta con sombra tonal; lo que la acompaña va en la de tu pareja. Crece desde el piso:
+
+| Etapa | Desde | Qué gana |
+|---|---|---|
+| — | 0 días | Dormida, en `surface2` |
+| 1 | 1 día | Despierta, chiquita |
+| 2 | 7 días | Chapitas y una chispita |
+| 3 | 30 días | Dos chispitas |
+| 4 | 100 días | Un resplandor detrás en la fruta de tu pareja y otra chispita |
+| 5 | 365 días | Corona en `ink` |
+
+Tranquila mientras falta la de hoy y feliz cuando ya contestaron los dos. **Nunca triste ni preocupada:** la app
+no culpa. No se mueve sola: brinca al sumar un día y, al cambiar de etapa, se encoge y sale más grande.
 
 ---
 

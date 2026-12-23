@@ -17,6 +17,7 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
   useRouter: () => ({
     push: mockPush,
     back: mockBack,
@@ -257,6 +258,17 @@ describe('detalle de memoria', () => {
     expect(screen.getByText('Playa Mazunte')).toBeTruthy();
     expect(screen.getByText('vie 14 ago · hace 2 meses')).toBeTruthy();
     expect(screen.getByText('Subida por Caleb.')).toBeTruthy();
+  });
+
+  it('tocar la foto la abre completa y se puede cerrar', async () => {
+    mockOne.memory = memory('m1', 'Tacos');
+    await wrap(<MemoryDetail id="m1" />);
+    // El carrusel aparece cuando se conoce el ancho de la pantalla.
+    await fireEvent(screen.getByText('Tacos').parent!.parent!, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 600 } },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Foto 1 de 1 de Tacos' }));
+    expect(screen.getByRole('button', { name: 'Cerrar la foto' })).toBeTruthy();
   });
 
   it('borrar pide confirmación y borra', async () => {

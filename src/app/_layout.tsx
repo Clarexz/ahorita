@@ -132,7 +132,8 @@ function ThemedStack({ fontsReady }: { fontsReady: boolean }) {
               options={{ presentation: 'fullScreenModal', animation: 'fade' }}
             />
             <Stack.Screen name="story/archive" />
-            <Stack.Screen name="memory/[id]" />
+            {/* Fundido: la foto que crece desde el diario es la que hace el cambio (D178). */}
+            <Stack.Screen name="memory/[id]" options={{ animation: 'fade' }} />
             <Stack.Screen
               name="memory/edit"
               options={{ presentation: 'fullScreenModal', animation: 'fade' }}

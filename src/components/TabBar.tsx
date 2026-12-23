@@ -11,7 +11,8 @@ import Animated, {
 import { haptic } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
-import { Icon, type IconName } from './Icon';
+import type { IconName } from './Icon';
+import { TabIcon } from './TabIcon';
 
 /** Props que `Tabs` entrega a su `tabBar` (equivale a `BottomTabBarProps`). */
 export type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -126,10 +127,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: T
               <ActiveCircle active={focused} />
               {/* zIndex: el círculo es `absolute` y en web pintaría encima de un hermano estático. */}
               <View pointerEvents="none" style={{ zIndex: 1 }}>
-                <Icon
+                <TabIcon
                   name={TAB_ICONS[route.name] ?? 'more'}
-                  size={24}
                   color={focused ? fruit.me.on : colors.ink}
+                  active={focused}
                 />
               </View>
             </Pressable>
