@@ -44,10 +44,10 @@ export function HomeBubble({
   onPress,
   now = new Date(),
 }: Props) {
-  const { colors, spacing, isDark, tint } = useTheme();
+  const { spacing, tint } = useTheme();
   const tap = useTapScale();
   const url = useSignedUrl(profile?.avatar_path);
-  const bg = isDark ? colors.surface : tint(fruit);
+  const bg = tint(fruit);
 
   const label = mood ? (moodLabel(mood.emoji) ?? mood.emoji) : mine ? '¿Y tú?' : 'Sin mood';
   const status = mood ? `${label} · ${storyAgo(mood.created_at, now)}` : label;

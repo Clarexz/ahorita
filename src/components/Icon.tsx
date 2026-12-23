@@ -22,6 +22,8 @@ type Props = {
   color?: string;
   /** El trazo se "dibuja" una vez al montar, ~600 ms (DISENO §5): la flama de la racha. */
   draw?: boolean;
+  /** Grosor en la retícula de 24; los dibujos grandes de fondo van más delgados. */
+  strokeWidth?: number;
 };
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -50,7 +52,7 @@ function DrawnPath({ d, color, fill }: { d: string; color: string; fill: boolean
 }
 
 /** Icono del set propio (DISENO §4). Color por defecto: `ink`. */
-export function Icon({ name, size = 24, color, draw = false }: Props) {
+export function Icon({ name, size = 24, color, draw = false, strokeWidth = 2 }: Props) {
   const { colors } = useTheme();
   const stroke = color ?? colors.ink;
   return (
@@ -65,7 +67,7 @@ export function Icon({ name, size = 24, color, draw = false }: Props) {
             key={i}
             d={d}
             stroke={stroke}
-            strokeWidth={2}
+            strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeDasharray={dash ? dash.split(' ').map(Number) : undefined}

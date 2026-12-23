@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { DEFAULT_FRUITS, FRUITS, tint, type Fruit, type FruitKey } from '@/lib/fruits';
+import { topicPalette, type TopicPalette } from '@/lib/topicColors';
 
 import {
   TINT_AMOUNT,
@@ -34,8 +35,13 @@ export type Theme = {
   fonts: typeof fonts;
   /** Frutas efectivas: `me` es tu color; `partner` el de tu pareja (null si aún no hay). */
   fruit: { me: Fruit; partner: Fruit | null };
-  /** Tinte de una fruta sobre `bg` (22 % claro, 16 % oscuro) para respuestas y burbujas. */
+  /**
+   * Fondo de lo que es de alguien: su fruta al 22 % en claro; `surface` en oscuro, donde los tintes
+   * se ven lodosos (D175). En oscuro, quién es lo dice un `FruitDot`, un aro o una etiqueta.
+   */
   tint: (fruit: Fruit) => string;
+  /** Colores de una categoría, un tema o un juego (§2.2.1). */
+  topicColors: (key: string) => TopicPalette;
 };
 
 const ThemeContext = createContext<Theme | null>(null);
@@ -67,7 +73,6 @@ export function ThemeProvider({
   const partnerKey = (fruits ?? inherited).partner;
   const theme = useMemo<Theme>(() => {
     const colors = isDark ? darkColors : lightColors;
-    const amount = isDark ? TINT_AMOUNT.dark : TINT_AMOUNT.light;
     return {
       isDark,
       colors,
@@ -79,7 +84,8 @@ export function ThemeProvider({
       motion,
       fonts,
       fruit: { me: FRUITS[meKey], partner: partnerKey ? FRUITS[partnerKey] : null },
-      tint: (fruit: Fruit) => tint(fruit.hex, colors.bg, amount),
+      tint: (fruit: Fruit) => (isDark ? colors.surface : tint(fruit.hex, colors.bg, TINT_AMOUNT)),
+      topicColors: (key: string) => topicPalette(key, isDark),
     };
   }, [isDark, meKey, partnerKey]);
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;

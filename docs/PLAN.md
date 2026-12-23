@@ -1314,6 +1314,14 @@ correcciones: las que salgan van en un parche o en la v0.18.3.
    Cuidado con la regla "la fruta dice quién es quién": esos colores no deben leerse como una persona.
 3. Tintes más limpios en modo oscuro en el resto de las pantallas.
 
+**Confirmado con el usuario** (2026-12-22, D174 y D175; prototipo en `docs/design/color-v0.18.3/`): tarjeta
+entera en su color suave y, en oscuro, lo de tu pareja neutro con su fruta viva.
+
+**Nota:** aún no prueban las versiones anteriores en los celulares, así que el punto 1 quedó sin
+correcciones: las que salgan van en un parche o en la v0.18.4.
+
+**Entregable APK:** `v0.18.3` (sin cambios de servidor).
+
 #### v0.18.4 — Microdetalles
 
 1. Correcciones de la v0.18.3.
@@ -1358,7 +1366,7 @@ correcciones: las que salgan van en un parche o en la v0.18.3.
 | v0.18.0 (Inicio vivo y la mascota) | ✅ Mergeada (v0.18.0), falta probar en el celular | #38 | D161–D166. Sin cambios de servidor. Mascota animada, Inicio nuevo, selector de mood, cortina de respuestas, festejo de días juntos y estilos de la tarjeta. APK **v0.18.0** publicado el 2026-12-22 (corrida #45). Notas en `docs/releases/v0.18.0.md`. Rama `claude/laughing-volta-1q7x3j`. La sesión principal hizo la mascota, Inicio, el selector y el sistema de diseño; `implementador`, el festejo y la tarjeta; `disenador-ui`, la cortina. |
 | v0.18.1 (la mascota en toda la app) | ✅ Mergeada (v0.18.1), falta probar en el celular | #40 | D167–D170. Sin cambios de servidor. Días especiales resaltados, la mascota reacciona a la pregunta y duerme de noche, pantallas vacías y de carga con la mascota, y las mismas caras en el widget de mood. Sin correcciones de la v0.18.0 (aún no la probaban). APK **v0.18.1** publicado el 2026-12-22 (corrida #46, 21 min). Notas en `docs/releases/v0.18.1.md`. Rama `claude/festive-brahmagupta-83efg5`. Todo lo hizo la sesión principal (sin agentes: piezas chicas sobre el mismo componente). |
 | v0.18.2 (celebraciones) | ✅ Mergeada (v0.18.2), falta probar en el celular | #41 | D171–D173. Sin cambios de servidor. Festejo del día de verse, aniversario, mesario y récord de racha, y los cuatro estilos de tarjeta para racha y juegos. APK **v0.18.2** publicado el 2026-12-22 (corrida #47, 22 min). Notas en `docs/releases/v0.18.2.md`. Rama `claude/hopeful-bohr-78zc5k`. Todo lo hizo la sesión principal (sin agentes: piezas acopladas sobre el mismo festejo). |
-| v0.18.3 (color en Preguntas y Juegos) | 📝 Planeada | — | Lleva prototipo antes de programar. |
+| v0.18.3 (color en Preguntas y Juegos) | ✅ Mergeada (v0.18.3), falta probar en el celular | #42 | D174–D175. Sin cambios de servidor. Color propio por categoría, tema y juego, en la tarjeta y en el encabezado, y modo oscuro sin tintes de fruta. Prototipo aprobado en `docs/design/color-v0.18.3/`. Sin correcciones de la v0.18.2 (aún no la probaban). APK **v0.18.3** publicado el 2026-12-22 (corrida #48, 22 min). Notas en `docs/releases/v0.18.3.md`. Rama `claude/magical-wozniak-uhu0i3`. Todo lo hizo la sesión principal (sin agentes: piezas acopladas sobre el mismo tema de color). |
 | v0.18.4 (microdetalles) | 📝 Planeada | — | |
 
 ### 10.1 Camino a la v1.0.0
@@ -1382,6 +1390,8 @@ Estamos cerca de la v1.0.0, pero antes faltan:
 
 **Pruebas en el celular pendientes** (una línea por release, con su lista en `docs/releases/`):
 
+- **v0.18.3** (`v0.18.3.md`): solo se ha visto en web; en el celular faltan el color hasta la barra de
+  estado y los nombres largos con letra grande.
 - **v0.18.2** (`v0.18.2.md`): solo se ha visto en web; en el celular faltan que cada festejo salga una sola
   vez y compartir las tarjetas nuevas, de racha y de juegos.
 - **v0.18.1** (`v0.18.1.md`): solo se ha visto en web; en el celular faltan el widget de mood, la mascota

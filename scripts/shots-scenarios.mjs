@@ -1643,6 +1643,14 @@ export const SCENARIOS = {
     rest: gamesRest(),
     routes: ['/games'],
   },
+  // Color de categorías y juegos en un celular angosto (prefijo `angosto-`).
+  color_angosto: {
+    prefix: 'angosto',
+    ...gamesBase,
+    width: 320,
+    rest: gamesRest(),
+    routes: ['/questions', '/category/conocernos', `/game/${R_PLAY}`],
+  },
   juegos_hoja: {
     prefix: 'juegos-hoja',
     ...gamesBase,

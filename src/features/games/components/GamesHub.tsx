@@ -4,10 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import {
   Button,
-  Card,
-  Chip,
   EmptyState,
-  Icon,
   ListRow,
   LoadingSymbol,
   Screen,
@@ -15,7 +12,6 @@ import {
   Sheet,
   Text,
   useToast,
-  type IconName,
 } from '@/components';
 import { shortDay } from '@/features/questions/groupByMonth';
 import { useToday } from '@/features/couple';
@@ -37,17 +33,11 @@ import { useTheme } from '@/theme';
 
 import { useGameOverview, useStartDrawing, useStartGameRound } from '../hooks';
 import { useRoundSize } from '../roundSize';
+import { GAME_ICONS, GameCard } from './GameCard';
 import { RoundSizePicker } from './RoundSizePicker';
 import { useNames } from './useNames';
 
 type Target = GameId | 'drawing';
-
-const GAME_ICONS: Record<GameId, IconName> = {
-  wyr: 'ask',
-  nhie: 'smile',
-  most_likely: 'couple',
-  agree: 'check',
-};
 
 function gameStatus(stats: GameStats | undefined, partnerName: string) {
   const open = stats?.open_round;
@@ -79,25 +69,6 @@ function drawingLine(d: DrawingSummary, meId: string, partnerName: string): stri
     default:
       return 'Terminado.';
   }
-}
-
-/** Ícono del juego en un círculo `surface2`, para ubicarlos de un vistazo. */
-function GameBadge({ icon }: { icon: IconName }) {
-  const { colors } = useTheme();
-  return (
-    <View
-      style={{
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: colors.surface2,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Icon name={icon} size={24} />
-    </View>
-  );
 }
 
 /**
@@ -211,40 +182,26 @@ export function GamesSection() {
               Te toca
             </Text>
             {myTurnRounds.map((g) => (
-              <Card
+              <GameCard
                 key={`turn-${g.game}`}
-                tone="me"
+                topic={g.game}
+                icon={GAME_ICONS[g.game]}
+                name={GAMES[g.game].name}
+                status={gameStatus(g, partnerName).text}
                 onPress={() => openGame(g.game)}
                 accessibilityLabel={`Te toca en ${GAMES[g.game].name}`}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                  <GameBadge icon={GAME_ICONS[g.game]} />
-                  <View style={{ flex: 1, gap: spacing.xxs }}>
-                    <Text variant="h3">{GAMES[g.game].name}</Text>
-                    <Text variant="note" tone="muted">
-                      {gameStatus(g, partnerName).text}
-                    </Text>
-                  </View>
-                </View>
-              </Card>
+              />
             ))}
             {myTurnDrawings.map((d) => (
-              <Card
+              <GameCard
                 key={`turn-${d.id}`}
-                tone="me"
+                topic="drawing"
+                icon="pencil"
+                name={DRAWING_INFO.name}
+                status={drawingLine(d, meId, partnerName)}
                 onPress={() => openDrawing(d.id)}
                 accessibilityLabel={`Te toca en ${DRAWING_INFO.name}`}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                  <GameBadge icon="pencil" />
-                  <View style={{ flex: 1, gap: spacing.xxs }}>
-                    <Text variant="h3">{DRAWING_INFO.name}</Text>
-                    <Text variant="note" tone="muted">
-                      {drawingLine(d, meId, partnerName)}
-                    </Text>
-                  </View>
-                </View>
-              </Card>
+              />
             ))}
           </View>
         ) : null}
@@ -261,56 +218,31 @@ export function GamesSection() {
           </Text>
           {GAME_IDS.map((g) => {
             const status = gameStatus(statsOf(g), partnerName);
-            const spicyRound = statsOf(g)?.open_round?.spicy;
             return (
-              <Card
+              <GameCard
                 key={g}
+                topic={g}
+                icon={GAME_ICONS[g]}
+                name={GAMES[g].name}
+                tagline={GAMES[g].tagline}
+                status={status.text}
+                spicy={statsOf(g)?.open_round?.spicy}
                 onPress={() => openGame(g)}
                 accessibilityLabel={`${GAMES[g].name}. ${status.text}`}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                  <GameBadge icon={GAME_ICONS[g]} />
-                  <View style={{ flex: 1, gap: spacing.xxs }}>
-                    <Text variant="h3">{GAMES[g].name}</Text>
-                    <Text variant="body" tone="muted">
-                      {GAMES[g].tagline}
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: spacing.sm,
-                  }}
-                >
-                  {spicyRound ? <Chip label="Picante" /> : null}
-                  <Text variant="note" tone="muted" style={{ flexShrink: 1 }}>
-                    {status.text}
-                  </Text>
-                </View>
-              </Card>
+              />
             );
           })}
-
-          <Card
+          <GameCard
+            topic="drawing"
+            icon="pencil"
+            name={DRAWING_INFO.name}
+            tagline={DRAWING_INFO.tagline}
             onPress={() => {
               setTarget('drawing');
               setOpen(true);
             }}
             accessibilityLabel={`${DRAWING_INFO.name}. Dibujar`}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <GameBadge icon="pencil" />
-              <View style={{ flex: 1, gap: spacing.xxs }}>
-                <Text variant="h3">{DRAWING_INFO.name}</Text>
-                <Text variant="body" tone="muted">
-                  {DRAWING_INFO.tagline}
-                </Text>
-              </View>
-            </View>
-          </Card>
+          />
         </View>
 
         {otherDrawings.length > 0 ? (

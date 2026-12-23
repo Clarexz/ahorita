@@ -11,6 +11,7 @@ import {
   Screen,
   Sheet,
   Text,
+  TopicHeader,
   useArrive,
   useToast,
 } from '@/components';
@@ -35,10 +36,11 @@ import { useTheme } from '@/theme';
 
 import { useAnswerGameItem, useDeleteGameRound, useGameRound, useStartGameRound } from '../hooks';
 import { useRoundSize } from '../roundSize';
+import { GAME_ICONS } from './GameCard';
 import { RoundSizePicker } from './RoundSizePicker';
 import { RoundProgress } from './RoundProgress';
 import { useNames } from './useNames';
-import { BackBar, ErrorPage, LoadingPage, isGone, useGoBack } from './ui';
+import { ErrorPage, LoadingPage, isGone, useGoBack } from './ui';
 
 /** La frase del ítem: llega con un fundido corto (§5) y va directo sobre el fondo. */
 function ItemText({ item }: { item: GameItem }) {
@@ -116,12 +118,7 @@ function Playing({ round }: { round: GameRound }) {
 
   return (
     <View style={{ gap: spacing.xl }}>
-      <View style={{ gap: spacing.md }}>
-        <Text variant="label" tone="muted">
-          {Math.min(round.my_count + 1, round.total)} de {round.total}
-        </Text>
-        <RoundProgress {...progress} />
-      </View>
+      <RoundProgress {...progress} />
       <ItemText key={item.id} item={item} />
       <View style={{ gap: spacing.md }}>
         <OptionButton label={labels[0]} disabled={answer.isPending} onPress={() => choose(0)} />
@@ -279,7 +276,7 @@ function Finished({ round }: { round: GameRound }) {
 
 /** Pantalla `/game/<id>`: jugar la ronda, esperar a la pareja y ver los resultados. */
 export function GameRoundView({ id }: { id: string }) {
-  const { spacing } = useTheme();
+  const { spacing, page, topicColors } = useTheme();
   const toast = useToast();
   const goBack = useGoBack();
   const { round, isLoading, isError, error, refetch, isRefetching } = useGameRound(id);
@@ -309,6 +306,12 @@ export function GameRoundView({ id }: { id: string }) {
 
   const info = GAMES[round.game];
   const turn = roundTurn(round);
+  const stage =
+    turn === 'finished'
+      ? 'Resultados'
+      : turn === 'my_turn'
+        ? `${Math.min(round.my_count + 1, round.total)} de ${round.total}`
+        : 'Ronda en curso';
   const abandon = () =>
     remove.mutate(round.id, {
       onSuccess: () => {
@@ -319,18 +322,22 @@ export function GameRoundView({ id }: { id: string }) {
     });
 
   return (
-    <Screen scroll refreshing={isRefetching} onRefresh={() => void refetch()}>
-      <View style={{ gap: spacing.lg }}>
-        <BackBar />
-        <View style={{ gap: spacing.xs }}>
-          <Text variant="label" tone="muted">
-            {round.spicy ? 'Versión picante' : turn === 'finished' ? 'Resultados' : 'Ronda'}
-          </Text>
-          <Text variant="h1" accessibilityRole="header">
-            {info.name}
-          </Text>
-        </View>
-
+    <Screen
+      scroll
+      padded={false}
+      topColor={topicColors(round.game).bg}
+      refreshing={isRefetching}
+      onRefresh={() => void refetch()}
+    >
+      <TopicHeader
+        topic={round.game}
+        icon={GAME_ICONS[round.game]}
+        title={info.name}
+        body={round.spicy ? `${stage} · picante` : stage}
+        back="Atrás"
+        onBack={goBack}
+      />
+      <View style={{ gap: spacing.lg, paddingHorizontal: page.gutter, paddingTop: spacing.xl }}>
         {turn === 'my_turn' ? <Playing round={round} /> : null}
         {turn === 'waiting_partner' ? <Waiting round={round} /> : null}
         {turn === 'finished' ? <Finished round={round} /> : null}

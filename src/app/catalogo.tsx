@@ -415,6 +415,10 @@ function Catalog({ pair, onPair }: { pair: PairKey; onPair: (p: PairKey) => void
               Se achica al presionar.
             </Text>
           </Card>
+          <Card topic="conocernos">
+            <Text variant="h3">🔎</Text>
+            <Text variant="ui">Una categoría, en su color</Text>
+          </Card>
           <View style={{ flexDirection: 'row', gap: spacing.md }}>
             <StatTile value={412} label="días juntos" icon="love" />
             <StatTile

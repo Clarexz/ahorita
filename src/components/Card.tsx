@@ -13,6 +13,8 @@ type Props = {
   children: ReactNode;
   /** `me`/`partner`: tinte de la fruta de quien lo escribió. */
   tone?: 'surface' | 'me' | 'partner';
+  /** Categoría, tema o juego: la tarjeta va en su color (gana sobre `tone`). */
+  topic?: string;
   /** `pair`: franja de arriba partida en las dos frutas (algo que ya hicieron los dos). */
   accent?: 'pair';
   /** Si se pasa, la tarjeta es tocable y se achica al presionar. */
@@ -25,16 +27,22 @@ type Props = {
 export function Card({
   children,
   tone = 'surface',
+  topic,
   accent,
   onPress,
   accessibilityLabel,
   style,
 }: Props) {
-  const { colors, spacing, radius, fruit, tint } = useTheme();
+  const { colors, spacing, radius, fruit, tint, topicColors } = useTheme();
   const tap = useTapScale();
   const partner = fruit.partner;
-  const backgroundColor =
-    tone === 'me' ? tint(fruit.me) : tone === 'partner' && partner ? tint(partner) : colors.surface;
+  const backgroundColor = topic
+    ? topicColors(topic).bg
+    : tone === 'me'
+      ? tint(fruit.me)
+      : tone === 'partner' && partner
+        ? tint(partner)
+        : colors.surface;
   const body = (
     <View
       style={[

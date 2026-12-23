@@ -55,8 +55,8 @@ export type Colors = BaseColors;
 export const lightColors: Colors = baseLight;
 export const darkColors: Colors = baseDark;
 
-/** Mezcla de la fruta sobre `bg` para respuestas y burbujas (§2.2): 22 % claro, 16 % oscuro. */
-export const TINT_AMOUNT = { light: 0.22, dark: 0.16 } as const;
+/** Mezcla de la fruta sobre `bg` en claro (§2.2). En oscuro no hay tinte: va `surface` (D175). */
+export const TINT_AMOUNT = 0.22;
 
 // ---------------------------------------------------------------------------------------------
 // Tipografía (§2.4)

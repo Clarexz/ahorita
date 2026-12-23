@@ -3,6 +3,8 @@ export { HalfMoon } from './HalfMoon';
 export { WaitPath } from './WaitPath';
 export { Screen } from './Screen';
 export { ScreenHeader } from './ScreenHeader';
+export { TopicHeader } from './TopicHeader';
+export { BackLink } from './BackLink';
 export { Text, type TextTone } from './Text';
 export { Button, type ButtonVariant } from './Button';
 export { GoogleButton, GoogleLogo } from './GoogleButton';
