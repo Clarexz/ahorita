@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { Button, Icon, RollingNumber, StreakPet, Text } from '@/components';
 import { useFruits } from '@/features/couple';
@@ -19,10 +19,27 @@ import { SplitNumber, VALUE, VALUE_MAX_SCALE } from './SplitNumber';
 
 /** Cuánto baja la sombra de las cifras. */
 const SHADOW = 2;
-const PET_SIZE = 52;
-/** El número va centrado sobre su etiqueta; si no cabe, la etiqueta baja de renglón, no la racha. */
+/** En pantallas angostas la chispa cede: los números y sus etiquetas van siempre en un renglón. */
+const PET = { wide: 52, narrow: 40 };
+const NARROW = 350;
+/** El número va centrado sobre su etiqueta. */
 const CENTERED = { alignItems: 'center', flexShrink: 1 } as const;
-const LABEL = { textAlign: 'center' } as const;
+
+/** Un solo renglón: con la letra del sistema muy grande se achica lo necesario en vez de partirse. */
+function Label({ children }: { children: string }) {
+  return (
+    <Text
+      variant="note"
+      tone="muted"
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      maxFontSizeMultiplier={VALUE_MAX_SCALE}
+      style={{ textAlign: 'center' }}
+    >
+      {children}
+    </Text>
+  );
+}
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -34,9 +51,7 @@ function Stat({ value, label }: { value: string; label: string }) {
         style={VALUE}
         value={value}
       />
-      <Text variant="note" tone="muted" style={LABEL}>
-        {label}
-      </Text>
+      <Label>{label}</Label>
     </View>
   );
 }
@@ -57,9 +72,7 @@ function SpecialDays({ value, label }: { value: string; label: string }) {
         <View style={{ position: 'absolute', left: 0, top: SHADOW }}>{number(shade)}</View>
         {number((hex) => hex)}
       </View>
-      <Text variant="note" tone="muted" style={LABEL}>
-        {label}
-      </Text>
+      <Label>{label}</Label>
     </View>
   );
 }
@@ -78,6 +91,8 @@ export function DaysRow({
 }) {
   const { colors, spacing, radius } = useTheme();
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / Math.min(fontScale, VALUE_MAX_SCALE) < NARROW;
   const { streak } = useStreak();
   const view = streak ? streakView(streak) : null;
   const current = view?.kind === 'streak' ? view.current : 0;
@@ -168,12 +183,12 @@ export function DaysRow({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: spacing.sm,
+          gap: narrow ? spacing.xs : spacing.sm,
           opacity: pressed ? 0.7 : 1,
         })}
       >
         <StreakPet
-          size={PET_SIZE}
+          size={narrow ? PET.narrow : PET.wide}
           days={seenStreak}
           face={petFace(current, streak?.today_done ?? false)}
         />
