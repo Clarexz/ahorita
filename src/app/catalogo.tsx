@@ -36,12 +36,14 @@ import {
   PermissionNote,
   Screen,
   ScreenHeader,
+  RollingNumber,
   Segmented,
   ShareCard,
   Sheet,
   SoftAskNote,
   StatTile,
   Sticker,
+  StreakPet,
   BrandSymbol,
   TabBar,
   type TabBarProps,
@@ -211,6 +213,7 @@ function Catalog({ pair, onPair }: { pair: PairKey; onPair: (p: PairKey) => void
   const [arrival, setArrival] = useState(false);
   const [chip, setChip] = useState('Cena');
   const [segment, setSegment] = useState<'diario' | 'mapa'>('diario');
+  const [petDays, setPetDays] = useState(28);
   const [toggle, setToggle] = useState(true);
   const [ticked, setTicked] = useState(true);
   const [date, setDate] = useState({ day: '14', month: '', year: '' });
@@ -428,6 +431,24 @@ function Catalog({ pair, onPair }: { pair: PairKey; onPair: (p: PairKey) => void
               iconColor={fruit.me.hex}
               onPress={() => toast.show({ message: 'Ficha tocada' })}
             />
+          </View>
+        </Section>
+
+        <Section title="La chispa de la racha">
+          <Row>
+            {[0, 1, 7, 30, 100, 365].map((days) => (
+              <View key={days} style={{ alignItems: 'center' }}>
+                <StreakPet days={days} face={days === 0 ? 'asleep' : 'happy'} size={88} />
+                <Text variant="note" muted>
+                  {days}
+                </Text>
+              </View>
+            ))}
+          </Row>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <StreakPet days={petDays} face={petDays % 2 ? 'calm' : 'happy'} size={56} />
+            <RollingNumber variant="num" value={`${petDays} días`} />
+            <Button title="Un día más" size="sm" onPress={() => setPetDays((d) => d + 1)} />
           </View>
         </Section>
 

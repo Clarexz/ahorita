@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { Mascot, Notice, Screen, SoftAskNote } from '@/components';
 import { useCouple, useFruits, useToday } from '@/features/couple';
@@ -16,9 +16,11 @@ import {
   HomeRows,
   questionStage,
   shortDate,
+  useInView,
   useNight,
   useQuestionPulse,
   useScreenActive,
+  useSeenValue,
   type HomeRow,
 } from '@/features/home';
 import { useLists, useListsRealtime } from '@/features/lists';
@@ -112,6 +114,19 @@ export default function HomeScreen() {
     isLoading: visitsLoading,
     refetch: refetchEvents,
   } = useCountdowns();
+  const hero = homeHero(phase, shortDate);
+  const seenHero = useSeenValue(
+    'hero',
+    visitsLoading || !hero.before ? null : hero.value,
+    active && !sheetOpen,
+  );
+  const daysRow = useInView();
+  // Fuera de la vista la mascota y el confeti se detienen: no gastan batería mientras leen lo de abajo.
+  const mascot = useInView(true);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    daysRow.onScroll(e);
+    mascot.onScroll(e);
+  };
   const { streak, isLoading: streakLoading } = useStreak();
   // Se contestó hoy, pero la pregunta aún no llega completa: "Ya están los dos" va antes que el récord.
   const cardBehind = !!streak?.today_done && !!card && stage !== 'both';
@@ -227,7 +242,7 @@ export default function HomeScreen() {
       .join(', ');
 
   return (
-    <Screen scroll refreshing={refreshing} onRefresh={refresh}>
+    <Screen scroll refreshing={refreshing} onRefresh={refresh} onScroll={onScroll}>
       <EventsEvents />
       <View style={{ gap: 20 }}>
         <HomeHeader date={shortDate(today)} />
@@ -235,17 +250,18 @@ export default function HomeScreen() {
         <UpdateNotice />
 
         <HomeHeroBlock
-          hero={homeHero(phase, shortDate)}
+          hero={hero}
+          shown={seenHero ?? undefined}
           loading={visitsLoading}
           onOpenVisits={() => router.push('/visits')}
           onPlan={() => router.push('/visits/edit')}
         />
 
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: 14 }} onLayout={mascot.onLayout}>
           {/* Aire para lo que brinca y lo que sale de la mascota: no tapa la cuenta. */}
           <View style={{ paddingTop: 34 }}>
             <Mascot
-              active={active}
+              active={active && mascot.inView}
               gap={phaseGap(phase)}
               me={{
                 fruit: fruits.me,
@@ -314,7 +330,9 @@ export default function HomeScreen() {
           />
         ) : null}
 
-        <DaysRow summary={summary} active={active} />
+        <View onLayout={daysRow.onLayout}>
+          <DaysRow summary={summary} active={active && daysRow.inView} />
+        </View>
 
         <HomeRows rows={rows} />
       </View>

@@ -24,6 +24,8 @@ type Props = {
   draw?: boolean;
   /** Grosor en la retícula de 24; los dibujos grandes de fondo van más delgados. */
   strokeWidth?: number;
+  /** Solo estos trazos (posición en `iconPaths`); lo usa `TabIcon` para mover cada parte. */
+  shapes?: readonly number[];
 };
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -52,12 +54,13 @@ function DrawnPath({ d, color, fill }: { d: string; color: string; fill: boolean
 }
 
 /** Icono del set propio (DISENO §4). Color por defecto: `ink`. */
-export function Icon({ name, size = 24, color, draw = false, strokeWidth = 2 }: Props) {
+export function Icon({ name, size = 24, color, draw = false, strokeWidth = 2, shapes }: Props) {
   const { colors } = useTheme();
   const stroke = color ?? colors.ink;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessibilityElementsHidden>
       {(iconPaths[name] as IconShape[]).map((shape, i) => {
+        if (shapes && !shapes.includes(i)) return null;
         const { d, fill = false, dash } = typeof shape === 'string' ? { d: shape } : shape;
         // Los trazos punteados no se "dibujan": el dash es parte de la forma.
         return draw && !dash ? (

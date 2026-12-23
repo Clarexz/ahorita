@@ -18,7 +18,9 @@ import {
   Icon,
   Input,
   Notice,
+  RollingNumber,
   Sheet,
+  StreakPet,
   Text,
 } from '@/components';
 import { useToast } from '@/components/Toast';
@@ -30,6 +32,7 @@ import { nudgeCountText } from '@/lib/nudges';
 import { haptic } from '@/lib/haptics';
 import { sameChoice } from '@/lib/questionCopy';
 import { answerDisplay, streakDaysLabel } from '@/lib/questionsView';
+import { petFace } from '@/lib/streakPet';
 import {
   ANSWER_MAX_LENGTH,
   cardState,
@@ -55,6 +58,8 @@ import { usePairFruits } from './usePairFruits';
 const LONG_QUESTION_CHARS = 140;
 /** Lo que necesita la cortina para verse (su carita). */
 const CURTAIN_ROOM = 264;
+/** Aire entre que se abre la cortina y que la chispa crece. */
+const GROW_DELAY_MS = 500;
 
 type AnswerValue = { text: string | null; choice: number | null; audio: AudioDraft | null };
 
@@ -264,6 +269,17 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
   // La racha grande sale con las dos respuestas de hoy; entonces sobra el chip de arriba.
   const streakDays = card.day && streak && streak.current > 0 ? streak.current : 0;
   const bigStreak = streakDays > 0 && complete && card.day === today;
+  // Al abrirse la cortina la chispa sale con los días de ayer y crece a los de hoy a la vista.
+  const [grown, setGrown] = useState(complete);
+  // Con la de ayer por recuperar, la de hoy todavía no suma; sin la racha nueva, sigue la de ayer.
+  const added = !!streak?.today_done && !streak.repair_day;
+  const petDays = !grown && added ? streakDays - 1 : streakDays;
+  const growing = !grown && bigStreak && added && curtain === null;
+  useEffect(() => {
+    if (!growing) return;
+    const timer = setTimeout(() => setGrown(true), GROW_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [growing]);
 
   const onSubmit = async (value: AnswerValue) => {
     try {
@@ -427,12 +443,13 @@ export function QuestionView({ card, pack }: { card: QuestionCard; pack?: string
                     style={{
                       flexDirection: 'row',
                       flexWrap: 'wrap',
-                      alignItems: 'baseline',
+                      alignItems: 'center',
                       gap: spacing.sm,
                       marginTop: spacing.sm,
                     }}
                   >
-                    <Text variant="display">{streakDays}</Text>
+                    <StreakPet days={petDays} face={petFace(petDays, true)} size={96} />
+                    <RollingNumber variant="display" value={String(petDays)} />
                     <Text variant="ui">{streakDaysLabel(streakDays)}</Text>
                   </View>
                 ) : null}
