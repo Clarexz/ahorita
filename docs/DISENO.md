@@ -310,7 +310,8 @@ en el Catálogo de diseño (`/catalogo`).
      de 36 con aro (y punto si hay story nueva) abre las stories.
   5. **La pregunta**: el único bloque grande de color. En la fruta de tu pareja si ya contestó y te
      toca; en `surface` en los demás casos.
-  6. Días juntos (con compartir) y racha con su chispa (§9.2), en `num`, sin tarjeta. En un **día especial** (redondo,
+  6. Días juntos (con compartir) y racha con su chispa (§9.2), en `num` a 28, centrados sobre su etiqueta y
+     **siempre en un solo renglón**, sin tarjeta. En un **día especial** (redondo,
      cifras repetidas, escalera o pares repetidos; `isSpecialDayCount`) una
      sola diagonal parte el número completo en sus dos frutas, con la sombra tonal de la mascota (así se leen las
      claras sobre Hueso), y detrás de los días cae confeti chico y lento (`DaysConfetti`); con
